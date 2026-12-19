@@ -93,19 +93,106 @@
                 },
                 {
                   "id": 8,
-                  "type": "primitive",
-                  "name": "log",
-                  "num_inputs": 1,
-                  "num_outputs": 0,
-                  "input_names": [
-                    "value"
+                  "type": "constant",
+                  "num_inputs": 0,
+                  "num_outputs": 1,
+                  "value": {
+                    "type": "list",
+                    "value": [
+                      20,
+                      20
+                    ]
+                  },
+                  "output_names": [
+                    "origin"
                   ]
                 },
                 {
                   "id": 9,
-                  "type": "output_bar",
+                  "type": "constant",
                   "num_inputs": 0,
-                  "num_outputs": 0
+                  "num_outputs": 1,
+                  "value": {
+                    "type": "list",
+                    "value": [
+                      60,
+                      60
+                    ]
+                  },
+                  "output_names": [
+                    "size"
+                  ]
+                },
+                {
+                  "id": 10,
+                  "type": "primitive",
+                  "name": "b2d-draw-rect",
+                  "num_inputs": 3,
+                  "num_outputs": 1,
+                  "library": "bitmap",
+                  "input_names": [
+                    "bitmap",
+                    "origin",
+                    "size"
+                  ],
+                  "output_names": [
+                    "bitmap"
+                  ]
+                },
+                {
+                  "id": 11,
+                  "type": "constant",
+                  "num_inputs": 0,
+                  "num_outputs": 1,
+                  "value": {
+                    "type": "integer",
+                    "value": 20
+                  },
+                  "output_names": [
+                    "edge"
+                  ]
+                },
+                {
+                  "id": 12,
+                  "type": "primitive",
+                  "name": "bitmap-get-pixel",
+                  "num_inputs": 3,
+                  "num_outputs": 1,
+                  "library": "bitmap",
+                  "input_names": [
+                    "bitmap",
+                    "x",
+                    "y"
+                  ],
+                  "output_names": [
+                    "corner"
+                  ]
+                },
+                {
+                  "id": 13,
+                  "type": "primitive",
+                  "name": "bitmap-get-pixel",
+                  "num_inputs": 3,
+                  "num_outputs": 1,
+                  "library": "bitmap",
+                  "input_names": [
+                    "bitmap",
+                    "x",
+                    "y"
+                  ],
+                  "output_names": [
+                    "edge"
+                  ]
+                },
+                {
+                  "id": 14,
+                  "type": "output_bar",
+                  "num_inputs": 2,
+                  "num_outputs": 0,
+                  "input_names": [
+                    "red ARGB",
+                    "white ARGB"
+                  ]
                 }
               ],
               "wires": [
@@ -156,15 +243,78 @@
                 {
                   "source_node": 7,
                   "source_pin": 0,
-                  "target_node": 8,
+                  "target_node": 10,
+                  "target_pin": 0
+                },
+                {
+                  "source_node": 8,
+                  "source_pin": 0,
+                  "target_node": 10,
+                  "target_pin": 1
+                },
+                {
+                  "source_node": 9,
+                  "source_pin": 0,
+                  "target_node": 10,
+                  "target_pin": 2
+                },
+                {
+                  "source_node": 10,
+                  "source_pin": 0,
+                  "target_node": 12,
+                  "target_pin": 0
+                },
+                {
+                  "source_node": 5,
+                  "source_pin": 0,
+                  "target_node": 12,
+                  "target_pin": 1
+                },
+                {
+                  "source_node": 5,
+                  "source_pin": 0,
+                  "target_node": 12,
+                  "target_pin": 2
+                },
+                {
+                  "source_node": 10,
+                  "source_pin": 0,
+                  "target_node": 13,
+                  "target_pin": 0
+                },
+                {
+                  "source_node": 11,
+                  "source_pin": 0,
+                  "target_node": 13,
+                  "target_pin": 1
+                },
+                {
+                  "source_node": 11,
+                  "source_pin": 0,
+                  "target_node": 13,
+                  "target_pin": 2
+                },
+                {
+                  "source_node": 12,
+                  "source_pin": 0,
+                  "target_node": 14,
                   "target_pin": 0,
-                  "name": "filled"
+                  "name": "red ARGB"
+                },
+                {
+                  "source_node": 13,
+                  "source_pin": 0,
+                  "target_node": 14,
+                  "target_pin": 1,
+                  "name": "white ARGB"
                 }
               ],
               "input_bar_id": 1,
-              "output_bar_id": 9
+              "output_bar_id": 14
             }
-          ]
+          ],
+          "num_inputs": 0,
+          "num_outputs": 2
         }
       ]
     }

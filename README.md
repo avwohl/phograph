@@ -2,7 +2,7 @@
 
 A modern implementation of the [Prograph](https://en.wikipedia.org/wiki/Prograph) visual dataflow programming language for macOS.
 
-Programs are built by connecting nodes with wires on a visual canvas rather than writing text. Data flows left-to-right through wires, and the system evaluates nodes as their inputs become available.
+You connect nodes with wires on a visual canvas. Data flows from top to bottom. The engine evaluates each node when its inputs are available.
 
 ## Features
 
@@ -19,7 +19,7 @@ Programs are built by connecting nodes with wires on a visual canvas rather than
 - **Scene graph** - shape hierarchy with CPU rasterizer, displayed via Metal
 - **Compiler** - graph-to-Swift source code generation for standalone binaries
 - **Debugger** - breakpoints, step/rollback, trace values on wires
-- **10 plugin libraries** - math, crypto, image, sound, MIDI, networking, file I/O, and more (135 additional primitives)
+- **10 plugin libraries** - math, crypto, image, sound, MIDI, networking, file I/O, and more
 
 ## Prerequisites
 
@@ -38,17 +38,20 @@ Clone the repository:
 
     open Phograph.xcodeproj
 
-Select the **Phograph** scheme and press **Cmd+R** to build and run. The app targets macOS 13+.
+Select the **Phograph** scheme and **My Mac (Mac Catalyst)**.
+Press **Cmd+R** to build and run the app.
+Press **Cmd+U** to run the [Mac UI tests](docs/building_and_testing.md#mac-ui-tests).
 
 Or build from the command line:
 
-    xcodebuild -scheme Phograph -destination 'platform=macOS' build
+    xcodebuild -scheme Phograph -destination 'platform=macOS,variant=Mac Catalyst' build
 
-Once running:
+1. Press **Cmd+Shift+E** to open the Example Browser.
+2. Select **Getting Started > Basic Arithmetic**.
+3. Click **Open**.
+4. Click **Run** in the toolbar.
 
-1. **File > New Project** (Cmd+N) creates a starter project that computes `(3 + 4) * 2 = 14`
-2. Click **Run** in the toolbar to execute
-3. **Cmd+K** opens the fuzzy finder to add new nodes
+The console shows `14` for `(3 + 4) * 2`. **Cmd+N** creates an empty project.
 
 ### Option B: Build and Test the C++ Engine Only
 
@@ -57,11 +60,8 @@ Once running:
     cmake --build build
     ctest --test-dir build --output-on-failure
 
-This builds the portable C++ engine as a static library and runs the full test suite (13 test executables, ~200 assertions). No Xcode app or GUI required.
-
-Expected output:
-
-    100% tests passed, 0 tests failed out of 13
+CMake builds the C++ engine as a static library. CTest runs 13 engine tests and the HP-25 tests.
+On macOS, CTest also runs the example suite if CMake finds Python 3.
 
 ## Documentation
 
@@ -74,7 +74,7 @@ The full language specification is also available at `docs/prograph_language.md`
 More documentation in `docs/`:
 
 - [docs/architecture.md](docs/architecture.md) -- source tree layout: macOS IDE, portable C++ engine, plugin libraries
-- [docs/building_and_testing.md](docs/building_and_testing.md) -- prerequisites, the 13 test executables, library validation, regenerating the Xcode project, contributing
+- [docs/building_and_testing.md](docs/building_and_testing.md) -- prerequisites, engine and example tests, library validation, Xcode project generation, contributions
 
 ## Library System
 
@@ -87,13 +87,25 @@ Phograph supports plugin libraries that add new primitives to the environment.
 
 ## Examples
 
-Open the Example Browser with **Cmd+Shift+E** to explore built-in examples:
+The [example guide](docs/examples.md) shows how to edit inputs and check results.
+Start with **Dataflow Basics** for five short graphs.
+Then open **Programs** for Word Frequency, Expression Calculator, Bike Traffic Dashboard, or [HP-25](docs/hp25.md).
 
-- **Basics** -- arithmetic, string ops, control flow
-- **Lists** -- map, filter, sort, list comprehensions
-- **Classes** -- OOP with inheritance, instance generators, get/set
-- **Graphics** -- scene graph shapes, canvas rendering
-- **Patterns** -- loops, spreads, broadcasts, error handling
+The **HP-25** calculator also runs as a separate app.
+Select the **HP25** scheme and **My Mac (Mac Catalyst)** in Xcode. Press **Cmd+R**.
+The [calculator guide](docs/hp25.md) includes two short programs and a tour of the graphs.
+
+The [catalog](examples/catalog.json) lists each project and its purpose.
+The browser selects `main` or `/main` when you open an example.
+
+- **Fibonacci** shows how a control selects the recursive case.
+- **Word Count** uses a partition to discard empty strings.
+- **Dictionary Phonebook** stores objects in a dictionary.
+- **FileIO: Write and Read** uses execution wires to order file operations.
+- **Game Simulations** run for 60 frames. The IDE shows the last frame.
+
+The HTTP GET example contacts `https://example.com/` when you run it in the app.
+The [example tests](docs/building_and_testing.md#example-tests) run offline.
 
 ## Contributing
 

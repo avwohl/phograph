@@ -4,6 +4,10 @@
     {
       "name": "fileio",
       "version": "1.0.0"
+    },
+    {
+      "name": "crypto",
+      "version": "1.0.0"
     }
   ],
   "sections": [
@@ -23,68 +27,142 @@
                 },
                 {
                   "id": 2,
-                  "type": "constant",
-                  "value": "/tmp/phograph_test.txt",
+                  "type": "primitive",
+                  "name": "temp-dir",
                   "num_inputs": 0,
                   "num_outputs": 1,
+                  "library": "fileio",
                   "output_names": [
-                    "path"
+                    "directory"
                   ]
                 },
                 {
                   "id": 3,
                   "type": "constant",
-                  "value": "Hello from Phograph!",
                   "num_inputs": 0,
                   "num_outputs": 1,
+                  "value": {
+                    "type": "string",
+                    "value": "/phograph-"
+                  },
                   "output_names": [
-                    "text"
+                    "prefix"
                   ]
                 },
                 {
                   "id": 4,
                   "type": "primitive",
-                  "name": "file-write-text",
-                  "library": "fileio",
+                  "name": "concat",
                   "num_inputs": 2,
                   "num_outputs": 1,
                   "input_names": [
-                    "path",
-                    "text"
+                    "directory",
+                    "prefix"
                   ],
                   "output_names": [
-                    "ok"
+                    "base"
                   ]
                 },
                 {
                   "id": 5,
                   "type": "primitive",
-                  "name": "file-read-text",
-                  "library": "fileio",
-                  "num_inputs": 1,
+                  "name": "uuid",
+                  "num_inputs": 0,
                   "num_outputs": 1,
-                  "input_names": [
-                    "path"
-                  ],
+                  "library": "crypto",
                   "output_names": [
-                    "text"
+                    "unique name"
                   ]
                 },
                 {
                   "id": 6,
                   "type": "primitive",
-                  "name": "log",
-                  "num_inputs": 1,
-                  "num_outputs": 0,
+                  "name": "concat",
+                  "num_inputs": 2,
+                  "num_outputs": 1,
                   "input_names": [
-                    "value"
+                    "base",
+                    "unique name"
+                  ],
+                  "output_names": [
+                    "path"
                   ]
                 },
                 {
                   "id": 7,
-                  "type": "output_bar",
+                  "type": "constant",
                   "num_inputs": 0,
-                  "num_outputs": 0
+                  "num_outputs": 1,
+                  "value": {
+                    "type": "string",
+                    "value": "Hello from Phograph!"
+                  },
+                  "output_names": [
+                    "text"
+                  ]
+                },
+                {
+                  "id": 8,
+                  "type": "primitive",
+                  "name": "file-write-text",
+                  "num_inputs": 2,
+                  "num_outputs": 1,
+                  "library": "fileio",
+                  "input_names": [
+                    "path",
+                    "text"
+                  ],
+                  "output_names": [
+                    "written"
+                  ]
+                },
+                {
+                  "id": 9,
+                  "type": "primitive",
+                  "name": "file-read-text",
+                  "num_inputs": 1,
+                  "num_outputs": 1,
+                  "library": "fileio",
+                  "input_names": [
+                    "path"
+                  ],
+                  "output_names": [
+                    "contents"
+                  ]
+                },
+                {
+                  "id": 10,
+                  "type": "primitive",
+                  "name": "file-delete",
+                  "num_inputs": 1,
+                  "num_outputs": 1,
+                  "library": "fileio",
+                  "input_names": [
+                    "path"
+                  ],
+                  "output_names": [
+                    "removed"
+                  ]
+                },
+                {
+                  "id": 11,
+                  "type": "primitive",
+                  "name": "log",
+                  "num_inputs": 1,
+                  "num_outputs": 0,
+                  "input_names": [
+                    "contents"
+                  ]
+                },
+                {
+                  "id": 12,
+                  "type": "output_bar",
+                  "num_inputs": 2,
+                  "num_outputs": 0,
+                  "input_names": [
+                    "written",
+                    "removed"
+                  ]
                 }
               ],
               "wires": [
@@ -92,35 +170,96 @@
                   "source_node": 2,
                   "source_pin": 0,
                   "target_node": 4,
-                  "target_pin": 0,
-                  "name": "path"
+                  "target_pin": 0
                 },
                 {
                   "source_node": 3,
                   "source_pin": 0,
                   "target_node": 4,
-                  "target_pin": 1,
-                  "name": "text"
+                  "target_pin": 1
                 },
                 {
-                  "source_node": 2,
+                  "source_node": 4,
                   "source_pin": 0,
-                  "target_node": 5,
-                  "target_pin": 0,
-                  "name": "path"
+                  "target_node": 6,
+                  "target_pin": 0
                 },
                 {
                   "source_node": 5,
                   "source_pin": 0,
                   "target_node": 6,
+                  "target_pin": 1
+                },
+                {
+                  "source_node": 6,
+                  "source_pin": 0,
+                  "target_node": 8,
+                  "target_pin": 0,
+                  "name": "path"
+                },
+                {
+                  "source_node": 7,
+                  "source_pin": 0,
+                  "target_node": 8,
+                  "target_pin": 1,
+                  "name": "text"
+                },
+                {
+                  "source_node": 6,
+                  "source_pin": 0,
+                  "target_node": 9,
+                  "target_pin": 0,
+                  "name": "path"
+                },
+                {
+                  "source_node": 8,
+                  "source_pin": 0,
+                  "target_node": 9,
+                  "target_pin": 0,
+                  "is_execution": true
+                },
+                {
+                  "source_node": 6,
+                  "source_pin": 0,
+                  "target_node": 10,
+                  "target_pin": 0,
+                  "name": "path"
+                },
+                {
+                  "source_node": 9,
+                  "source_pin": 0,
+                  "target_node": 10,
+                  "target_pin": 0,
+                  "is_execution": true
+                },
+                {
+                  "source_node": 9,
+                  "source_pin": 0,
+                  "target_node": 11,
                   "target_pin": 0,
                   "name": "contents"
+                },
+                {
+                  "source_node": 8,
+                  "source_pin": 0,
+                  "target_node": 12,
+                  "target_pin": 0,
+                  "name": "written"
+                },
+                {
+                  "source_node": 10,
+                  "source_pin": 0,
+                  "target_node": 12,
+                  "target_pin": 1,
+                  "name": "removed"
                 }
               ],
               "input_bar_id": 1,
-              "output_bar_id": 7
+              "output_bar_id": 12
             }
-          ]
+          ],
+          "num_inputs": 0,
+          "num_outputs": 2
         }
       ]
     }

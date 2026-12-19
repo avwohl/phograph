@@ -1,6 +1,9 @@
 #include "pho_draw.h"
 #include <cmath>
 #include <algorithm>
+#ifdef __APPLE__
+#include <CoreText/CoreText.h>
+#endif
 
 namespace pho {
 
@@ -210,6 +213,53 @@ void DrawContext::stroke_oval(float cx, float cy, float rx, float ry, Color c, f
     }
 }
 
+#ifdef __APPLE__
+// Draw a single line into an alpha mask. Use the same color blending as other shapes.
+static void draw_text(DrawContext& target, const Shape& shape, float x, float y,
+                      float width, float height, Color fill) {
+    if (shape.text.empty() || fill.a <= 0 || width <= 0 || height <= 0) return;
+    int left = static_cast<int>(std::max(0.f, std::floor(x)));
+    int top = static_cast<int>(std::max(0.f, std::floor(y)));
+    int w = std::min(target.width(), static_cast<int>(std::ceil(x + width))) - left;
+    int h = std::min(target.height(), static_cast<int>(std::ceil(y + height))) - top;
+    if (w <= 0 || h <= 0) return;
+
+    CFStringRef text = CFStringCreateWithCString(nullptr, shape.text.c_str(), kCFStringEncodingUTF8);
+    if (!text) return;
+    CFStringRef family = CFStringCreateWithCString(nullptr, shape.font_name.c_str(), kCFStringEncodingUTF8);
+    CTFontRef font = CTFontCreateWithName(family ? family : CFSTR("Helvetica"), shape.font_size, nullptr);
+    if (family) CFRelease(family);
+    const void* keys[] = {kCTFontAttributeName};
+    const void* values[] = {font};
+    CFDictionaryRef attributes = CFDictionaryCreate(nullptr, keys, values, 1,
+        &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
+    CFAttributedStringRef string = CFAttributedStringCreate(nullptr, text, attributes);
+    CTLineRef line = CTLineCreateWithAttributedString(string);
+    std::vector<uint8_t> mask(static_cast<size_t>(w) * h);
+    CGContextRef ctx = CGBitmapContextCreate(mask.data(), w, h, 8, w, nullptr, kCGImageAlphaOnly);
+    if (ctx) {
+        CGFloat ascent = 0, descent = 0;
+        CTLineGetTypographicBounds(line, &ascent, &descent, nullptr);
+        CGFloat baseline = y + (height + ascent - descent) / 2;
+        CGContextSetTextPosition(ctx, x - left, top + h - baseline);
+        CTLineDraw(line, ctx);
+        CGContextRelease(ctx);
+        for (int row = 0; row < h; ++row) {
+            for (int col = 0; col < w; ++col) {
+                Color pixel = fill;
+                pixel.a *= mask[row * w + col] / 255.0f;
+                target.set_pixel(left + col, top + row, pixel);
+            }
+        }
+    }
+    CFRelease(line);
+    CFRelease(string);
+    CFRelease(attributes);
+    CFRelease(font);
+    CFRelease(text);
+}
+#endif
+
 void DrawContext::render_shape(const Shape& shape, Transform2D parent_xform) {
     if (!shape.visible) return;
 
@@ -250,9 +300,11 @@ void DrawContext::render_shape(const Shape& shape, Transform2D parent_xform) {
             break;
         }
         case ShapeType::Text:
-            // Text rendering requires platform support (CoreText/FreeType).
-            // For now, just draw a placeholder rect.
+#ifdef __APPLE__
+            draw_text(*this, shape, sx, sy, sw, sh, fill);
+#else
             if (fill.a > 0.0f) fill_rect(sx, sy, sw, sh, fill);
+#endif
             break;
         case ShapeType::Image:
             // Image rendering requires image data loading.

@@ -107,7 +107,7 @@ echo ""
 echo "--- Test: Primitive counts ---"
 COUNT_RESULT=$(python3 -c "
 import json, os
-expected = {'bitmap':21,'crypto':17,'fileio':22,'image':15,'locale':12,'math':5,'midi':13,'net':3,'socket':13,'sound':14}
+expected = {'bitmap':21,'crypto':17,'fileio':23,'image':15,'locale':12,'math':5,'midi':13,'net':3,'socket':13,'sound':14}
 for lib in sorted(expected):
     path = os.path.join('$LIB_DIR', lib, 'library.json')
     m = json.load(open(path))
@@ -213,20 +213,49 @@ done
 # Test 11: Example catalog references library examples
 # -------------------------------------------------------
 echo ""
-echo "--- Test: ExampleCatalog has library examples ---"
-CATALOG="$PROJECT_DIR/Phograph/Model/ExampleCatalog.swift"
-if grep -q "libraryExamples" "$CATALOG" 2>/dev/null; then
-    pass "libraryExamples referenced in ExampleCatalog"
-else
-    fail "libraryExamples not found in ExampleCatalog"
-fi
+echo "--- Test: Libraries in the example catalog ---"
+if python3 - "$PROJECT_DIR" <<'PY'
+import json
+from pathlib import Path
+import sys
 
-# Count library examples
-LIB_EXAMPLE_COUNT=$(grep -c '"Libraries"' "$CATALOG" 2>/dev/null || echo 0)
-if [ "$LIB_EXAMPLE_COUNT" -ge 1 ]; then
-    pass "Libraries category found in ExampleCatalog"
+root = Path(sys.argv[1])
+examples = root / "examples"
+catalog = json.loads((examples / "catalog.json").read_text(encoding="utf-8"))
+categories = catalog["categories"]
+if not any(c["name"] == "Libraries" and c["examples"] for c in categories):
+    sys.exit("No examples in the Libraries category.")
+
+def library_nodes(project):
+    for section in project["sections"]:
+        for owner in [section, *section.get("classes", [])]:
+            for method in owner.get("methods", []):
+                for case in method["cases"]:
+                    yield from (node for node in case["nodes"] if "library" in node)
+
+for category in categories:
+    for entry in category["examples"]:
+        path = examples / entry["file"]
+        project = json.loads(path.read_text(encoding="utf-8"))
+        libraries = {}
+        for ref in project.get("libraries", []):
+            manifest = root / "libraries" / ref["name"] / "library.json"
+            primitives = json.loads(manifest.read_text(encoding="utf-8"))["primitives"]
+            libraries[ref["name"]] = {p["name"]: p for p in primitives}
+        nodes = list(library_nodes(project))
+        if category["name"] == "Libraries" and not nodes:
+            sys.exit(f"{path.name} has no library nodes.")
+        for node in nodes:
+            prim = libraries.get(node["library"], {}).get(node["name"])
+            if not prim:
+                sys.exit(f"{path.name} has no declaration for {node['library']}/{node['name']}.")
+            if any(node[k] != prim[k] for k in ("num_inputs", "num_outputs")):
+                sys.exit(f"{path.name} has incorrect pin counts for {node['name']}.")
+PY
+then
+    pass "Library examples match their manifests"
 else
-    fail "Libraries category not found"
+    fail "Check the catalog and the library declarations"
 fi
 
 # -------------------------------------------------------

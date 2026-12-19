@@ -26,14 +26,14 @@
                   "name": "<=",
                   "num_inputs": 2,
                   "num_outputs": 1,
-                  "annotation": "nextCaseOnFailure",
                   "input_names": [
                     "n",
                     "limit"
                   ],
                   "output_names": [
                     "ok?"
-                  ]
+                  ],
+                  "control": "next-case-on-failure"
                 },
                 {
                   "id": 3,

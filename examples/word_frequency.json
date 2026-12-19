@@ -1,0 +1,228 @@
+{
+  "name": "Word Frequency",
+  "sections": [
+    {
+      "name": "Main",
+      "methods": [
+        {
+          "name": "main",
+          "num_inputs": 0,
+          "num_outputs": 3,
+          "output_names": [
+            "total",
+            "distinct",
+            "frequencies"
+          ],
+          "cases": [
+            {
+              "nodes": [
+                {"id": 1, "type": "input_bar", "num_inputs": 0, "num_outputs": 0},
+                {"id": 2, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": "Blue sky, blue sea. Sea breeze, blue sky!", "output_names": ["text"]},
+                {"id": 3, "type": "method_call", "num_inputs": 1, "num_outputs": 1, "name": "words", "output_names": ["words"]},
+                {"id": 4, "type": "primitive", "num_inputs": 0, "num_outputs": 1, "name": "dict-create", "output_names": ["result"]},
+                {"id": 5, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": "tally", "output_names": ["value"]},
+                {"id": 6, "type": "primitive", "num_inputs": 1, "num_outputs": 1, "name": "method-ref", "output_names": ["method"]},
+                {"id": 7, "type": "primitive", "num_inputs": 3, "num_outputs": 1, "name": "reduce", "output_names": ["counts"]},
+                {"id": 8, "type": "method_call", "num_inputs": 1, "num_outputs": 1, "name": "report", "output_names": ["frequencies"]},
+                {"id": 9, "type": "primitive", "num_inputs": 1, "num_outputs": 1, "name": "length", "output_names": ["result"]},
+                {"id": 10, "type": "primitive", "num_inputs": 1, "num_outputs": 1, "name": "dict-size", "output_names": ["result"]},
+                {"id": 11, "type": "output_bar", "num_inputs": 3, "num_outputs": 0, "input_names": ["total", "distinct", "frequencies"]}
+              ],
+              "wires": [
+                {"source_node": 2, "source_pin": 0, "target_node": 3, "target_pin": 0},
+                {"source_node": 5, "source_pin": 0, "target_node": 6, "target_pin": 0},
+                {"source_node": 3, "source_pin": 0, "target_node": 7, "target_pin": 0},
+                {"source_node": 4, "source_pin": 0, "target_node": 7, "target_pin": 1},
+                {"source_node": 6, "source_pin": 0, "target_node": 7, "target_pin": 2},
+                {"source_node": 7, "source_pin": 0, "target_node": 8, "target_pin": 0},
+                {"source_node": 3, "source_pin": 0, "target_node": 9, "target_pin": 0},
+                {"source_node": 7, "source_pin": 0, "target_node": 10, "target_pin": 0},
+                {"source_node": 9, "source_pin": 0, "target_node": 11, "target_pin": 0},
+                {"source_node": 10, "source_pin": 0, "target_node": 11, "target_pin": 1},
+                {"source_node": 8, "source_pin": 0, "target_node": 11, "target_pin": 2}
+              ],
+              "input_bar_id": 1,
+              "output_bar_id": 11
+            }
+          ]
+        },
+        {
+          "name": "words",
+          "num_inputs": 1,
+          "num_outputs": 1,
+          "input_names": [
+            "text"
+          ],
+          "output_names": [
+            "words"
+          ],
+          "cases": [
+            {
+              "nodes": [
+                {"id": 1, "type": "input_bar", "num_inputs": 0, "num_outputs": 1, "output_names": ["text"]},
+                {"id": 2, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": [",", ".", "!", "?", ":", ";", "-", "\n", "\r", "\t", "\"", "(", ")"], "output_names": ["separators"]},
+                {"id": 3, "type": "primitive", "num_inputs": 1, "num_outputs": 1, "name": "to-string", "output_names": ["result"]},
+                {"id": 4, "type": "primitive", "num_inputs": 1, "num_outputs": 1, "name": "lowercase", "output_names": ["result"]},
+                {"id": 5, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": "remove-mark", "output_names": ["value"]},
+                {"id": 6, "type": "primitive", "num_inputs": 1, "num_outputs": 1, "name": "method-ref", "output_names": ["method"]},
+                {"id": 7, "type": "primitive", "num_inputs": 3, "num_outputs": 1, "name": "reduce", "output_names": ["result"]},
+                {"id": 8, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": " ", "output_names": ["value"]},
+                {"id": 9, "type": "primitive", "num_inputs": 2, "num_outputs": 1, "name": "string-split", "output_names": ["result"]},
+                {"id": 10, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": "", "output_names": ["value"]},
+                {"id": 11, "type": "primitive", "num_inputs": 2, "num_outputs": 2, "name": "!=", "annotation": "partition", "output_names": ["words", "blanks"]},
+                {"id": 12, "type": "output_bar", "num_inputs": 1, "num_outputs": 0, "input_names": ["words"]}
+              ],
+              "wires": [
+                {"source_node": 1, "source_pin": 0, "target_node": 3, "target_pin": 0},
+                {"source_node": 3, "source_pin": 0, "target_node": 4, "target_pin": 0},
+                {"source_node": 5, "source_pin": 0, "target_node": 6, "target_pin": 0},
+                {"source_node": 2, "source_pin": 0, "target_node": 7, "target_pin": 0},
+                {"source_node": 4, "source_pin": 0, "target_node": 7, "target_pin": 1},
+                {"source_node": 6, "source_pin": 0, "target_node": 7, "target_pin": 2},
+                {"source_node": 7, "source_pin": 0, "target_node": 9, "target_pin": 0},
+                {"source_node": 8, "source_pin": 0, "target_node": 9, "target_pin": 1},
+                {"source_node": 9, "source_pin": 0, "target_node": 11, "target_pin": 0},
+                {"source_node": 10, "source_pin": 0, "target_node": 11, "target_pin": 1},
+                {"source_node": 11, "source_pin": 0, "target_node": 12, "target_pin": 0}
+              ],
+              "input_bar_id": 1,
+              "output_bar_id": 12
+            }
+          ]
+        },
+        {
+          "name": "remove-mark",
+          "num_inputs": 2,
+          "num_outputs": 1,
+          "input_names": [
+            "text",
+            "mark"
+          ],
+          "output_names": [
+            "text"
+          ],
+          "cases": [
+            {
+              "nodes": [
+                {"id": 1, "type": "input_bar", "num_inputs": 0, "num_outputs": 2, "output_names": ["text", "mark"]},
+                {"id": 2, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": " ", "output_names": ["value"]},
+                {"id": 3, "type": "primitive", "num_inputs": 3, "num_outputs": 1, "name": "string-replace", "output_names": ["result"]},
+                {"id": 4, "type": "output_bar", "num_inputs": 1, "num_outputs": 0, "input_names": ["text"]}
+              ],
+              "wires": [
+                {"source_node": 1, "source_pin": 0, "target_node": 3, "target_pin": 0},
+                {"source_node": 1, "source_pin": 1, "target_node": 3, "target_pin": 1},
+                {"source_node": 2, "source_pin": 0, "target_node": 3, "target_pin": 2},
+                {"source_node": 3, "source_pin": 0, "target_node": 4, "target_pin": 0}
+              ],
+              "input_bar_id": 1,
+              "output_bar_id": 4
+            }
+          ]
+        },
+        {
+          "name": "tally",
+          "num_inputs": 2,
+          "num_outputs": 1,
+          "input_names": [
+            "counts",
+            "word"
+          ],
+          "output_names": [
+            "counts"
+          ],
+          "cases": [
+            {
+              "nodes": [
+                {"id": 1, "type": "input_bar", "num_inputs": 0, "num_outputs": 2, "output_names": ["counts", "word"]},
+                {"id": 2, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": 0, "output_names": ["value"]},
+                {"id": 3, "type": "primitive", "num_inputs": 3, "num_outputs": 1, "name": "dict-get-default", "output_names": ["result"]},
+                {"id": 4, "type": "primitive", "num_inputs": 1, "num_outputs": 1, "name": "+1", "output_names": ["result"]},
+                {"id": 5, "type": "primitive", "num_inputs": 3, "num_outputs": 1, "name": "dict-set", "output_names": ["result"]},
+                {"id": 6, "type": "output_bar", "num_inputs": 1, "num_outputs": 0, "input_names": ["counts"]}
+              ],
+              "wires": [
+                {"source_node": 1, "source_pin": 0, "target_node": 3, "target_pin": 0},
+                {"source_node": 1, "source_pin": 1, "target_node": 3, "target_pin": 1},
+                {"source_node": 2, "source_pin": 0, "target_node": 3, "target_pin": 2},
+                {"source_node": 3, "source_pin": 0, "target_node": 4, "target_pin": 0},
+                {"source_node": 1, "source_pin": 0, "target_node": 5, "target_pin": 0},
+                {"source_node": 1, "source_pin": 1, "target_node": 5, "target_pin": 1},
+                {"source_node": 4, "source_pin": 0, "target_node": 5, "target_pin": 2},
+                {"source_node": 5, "source_pin": 0, "target_node": 6, "target_pin": 0}
+              ],
+              "input_bar_id": 1,
+              "output_bar_id": 6
+            }
+          ]
+        },
+        {
+          "name": "report",
+          "num_inputs": 1,
+          "num_outputs": 1,
+          "input_names": [
+            "counts"
+          ],
+          "output_names": [
+            "frequencies"
+          ],
+          "cases": [
+            {
+              "nodes": [
+                {"id": 1, "type": "input_bar", "num_inputs": 0, "num_outputs": 1, "output_names": ["counts"]},
+                {"id": 2, "type": "primitive", "num_inputs": 1, "num_outputs": 1, "name": "dict-keys", "output_names": ["result"]},
+                {"id": 3, "type": "primitive", "num_inputs": 1, "num_outputs": 1, "name": "sort", "output_names": ["result"]},
+                {"id": 4, "type": "method_call", "num_inputs": 2, "num_outputs": 1, "name": "format-row", "annotation": "listMap", "output_names": ["rows"]},
+                {"id": 5, "type": "output_bar", "num_inputs": 1, "num_outputs": 0, "input_names": ["frequencies"]}
+              ],
+              "wires": [
+                {"source_node": 1, "source_pin": 0, "target_node": 2, "target_pin": 0},
+                {"source_node": 2, "source_pin": 0, "target_node": 3, "target_pin": 0},
+                {"source_node": 3, "source_pin": 0, "target_node": 4, "target_pin": 0},
+                {"source_node": 1, "source_pin": 0, "target_node": 4, "target_pin": 1},
+                {"source_node": 4, "source_pin": 0, "target_node": 5, "target_pin": 0}
+              ],
+              "input_bar_id": 1,
+              "output_bar_id": 5
+            }
+          ]
+        },
+        {
+          "name": "format-row",
+          "num_inputs": 2,
+          "num_outputs": 1,
+          "input_names": [
+            "word",
+            "counts"
+          ],
+          "output_names": [
+            "row"
+          ],
+          "cases": [
+            {
+              "nodes": [
+                {"id": 1, "type": "input_bar", "num_inputs": 0, "num_outputs": 2, "output_names": ["word", "counts"]},
+                {"id": 2, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": " = ", "output_names": ["value"]},
+                {"id": 3, "type": "primitive", "num_inputs": 2, "num_outputs": 1, "name": "concat", "output_names": ["result"]},
+                {"id": 4, "type": "primitive", "num_inputs": 2, "num_outputs": 1, "name": "dict-get", "output_names": ["result"]},
+                {"id": 5, "type": "primitive", "num_inputs": 2, "num_outputs": 1, "name": "concat", "output_names": ["result"]},
+                {"id": 6, "type": "output_bar", "num_inputs": 1, "num_outputs": 0, "input_names": ["row"]}
+              ],
+              "wires": [
+                {"source_node": 1, "source_pin": 0, "target_node": 3, "target_pin": 0},
+                {"source_node": 2, "source_pin": 0, "target_node": 3, "target_pin": 1},
+                {"source_node": 1, "source_pin": 1, "target_node": 4, "target_pin": 0},
+                {"source_node": 1, "source_pin": 0, "target_node": 4, "target_pin": 1},
+                {"source_node": 3, "source_pin": 0, "target_node": 5, "target_pin": 0},
+                {"source_node": 4, "source_pin": 0, "target_node": 5, "target_pin": 1},
+                {"source_node": 5, "source_pin": 0, "target_node": 6, "target_pin": 0}
+              ],
+              "input_bar_id": 1,
+              "output_bar_id": 6
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -14,6 +14,7 @@ struct CanvasOutputView: View {
                 Button("Close") {
                     viewModel.showCanvasOutput = false
                 }
+                .accessibilityIdentifier("canvas.close")
             }
             .padding()
 
@@ -24,6 +25,8 @@ struct CanvasOutputView: View {
                     .interpolation(.none)
                     .resizable()
                     .aspectRatio(contentMode: .fit)
+                    .accessibilityLabel("Canvas image")
+                    .accessibilityIdentifier("canvas.image")
                     .padding()
             } else {
                 Text("No pixel data")

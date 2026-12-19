@@ -1,0 +1,38 @@
+{
+  "name": "Filter a List",
+  "sections": [
+    {
+      "name": "Main",
+      "methods": [
+        {
+          "name": "main",
+          "num_inputs": 0,
+          "num_outputs": 2,
+          "output_names": [
+            "positive",
+            "other"
+          ],
+          "cases": [
+            {
+              "nodes": [
+                {"id": 1, "type": "input_bar", "num_inputs": 0, "num_outputs": 0},
+                {"id": 2, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": [-4, 3, 0, 7, -1], "output_names": ["readings"]},
+                {"id": 3, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": 0, "output_names": ["value"]},
+                {"id": 4, "type": "primitive", "num_inputs": 2, "num_outputs": 2, "name": ">", "annotation": "partition", "output_names": ["positive", "other"]},
+                {"id": 5, "type": "output_bar", "num_inputs": 2, "num_outputs": 0, "input_names": ["positive", "other"]}
+              ],
+              "wires": [
+                {"source_node": 2, "source_pin": 0, "target_node": 4, "target_pin": 0},
+                {"source_node": 3, "source_pin": 0, "target_node": 4, "target_pin": 1},
+                {"source_node": 4, "source_pin": 0, "target_node": 5, "target_pin": 0},
+                {"source_node": 4, "source_pin": 1, "target_node": 5, "target_pin": 1}
+              ],
+              "input_bar_id": 1,
+              "output_bar_id": 5
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

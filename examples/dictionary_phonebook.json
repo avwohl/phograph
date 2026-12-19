@@ -330,6 +330,74 @@
                   ]
                 },
                 {
+                  "id": 17,
+                  "type": "primitive",
+                  "name": "dict-create",
+                  "num_inputs": 0,
+                  "num_outputs": 1,
+                  "output_names": [
+                    "empty"
+                  ]
+                },
+                {
+                  "id": 18,
+                  "type": "primitive",
+                  "name": "dict-set",
+                  "num_inputs": 3,
+                  "num_outputs": 1,
+                  "input_names": [
+                    "book",
+                    "name",
+                    "contact"
+                  ],
+                  "output_names": [
+                    "book"
+                  ]
+                },
+                {
+                  "id": 19,
+                  "type": "primitive",
+                  "name": "dict-set",
+                  "num_inputs": 3,
+                  "num_outputs": 1,
+                  "input_names": [
+                    "book",
+                    "name",
+                    "contact"
+                  ],
+                  "output_names": [
+                    "book"
+                  ]
+                },
+                {
+                  "id": 20,
+                  "type": "primitive",
+                  "name": "dict-get",
+                  "num_inputs": 2,
+                  "num_outputs": 1,
+                  "input_names": [
+                    "book",
+                    "name"
+                  ],
+                  "output_names": [
+                    "contact"
+                  ]
+                },
+                {
+                  "id": 21,
+                  "type": "primitive",
+                  "name": "dict-get",
+                  "num_inputs": 2,
+                  "num_outputs": 1,
+                  "input_names": [
+                    "book",
+                    "name"
+                  ],
+                  "output_names": [
+                    "contact"
+                  ]
+                },
+                {
                   "id": 16,
                   "type": "output_bar",
                   "num_inputs": 0,
@@ -364,7 +432,7 @@
                   "target_pin": 1
                 },
                 {
-                  "source_node": 6,
+                  "source_node": 20,
                   "source_pin": 0,
                   "target_node": 7,
                   "target_pin": 0,
@@ -404,7 +472,7 @@
                   "target_pin": 1
                 },
                 {
-                  "source_node": 13,
+                  "source_node": 21,
                   "source_pin": 0,
                   "target_node": 14,
                   "target_pin": 0,
@@ -416,6 +484,77 @@
                   "target_node": 15,
                   "target_pin": 0,
                   "name": "Bob: 555-5678"
+                },
+                {
+                  "source_node": 17,
+                  "source_pin": 0,
+                  "target_node": 18,
+                  "target_pin": 0
+                },
+                {
+                  "source_node": 3,
+                  "source_pin": 0,
+                  "target_node": 18,
+                  "target_pin": 1,
+                  "name": "Alice"
+                },
+                {
+                  "source_node": 6,
+                  "source_pin": 0,
+                  "target_node": 18,
+                  "target_pin": 2
+                },
+                {
+                  "source_node": 18,
+                  "source_pin": 0,
+                  "target_node": 19,
+                  "target_pin": 0
+                },
+                {
+                  "source_node": 10,
+                  "source_pin": 0,
+                  "target_node": 19,
+                  "target_pin": 1,
+                  "name": "Bob"
+                },
+                {
+                  "source_node": 13,
+                  "source_pin": 0,
+                  "target_node": 19,
+                  "target_pin": 2
+                },
+                {
+                  "source_node": 19,
+                  "source_pin": 0,
+                  "target_node": 20,
+                  "target_pin": 0
+                },
+                {
+                  "source_node": 3,
+                  "source_pin": 0,
+                  "target_node": 20,
+                  "target_pin": 1,
+                  "name": "Alice"
+                },
+                {
+                  "source_node": 19,
+                  "source_pin": 0,
+                  "target_node": 21,
+                  "target_pin": 0
+                },
+                {
+                  "source_node": 10,
+                  "source_pin": 0,
+                  "target_node": 21,
+                  "target_pin": 1,
+                  "name": "Bob"
+                },
+                {
+                  "source_node": 8,
+                  "source_pin": 0,
+                  "target_node": 15,
+                  "target_pin": 0,
+                  "is_execution": true
                 }
               ],
               "input_bar_id": 1,

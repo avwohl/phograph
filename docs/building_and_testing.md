@@ -1,6 +1,7 @@
 # Building and Testing
 
-Prerequisites, the test suites, regenerating the Xcode project, and how to contribute. Back to the [README](../README.md).
+This guide explains how to build Phograph, run the tests, and update the Xcode project.
+Back to the [README](../README.md).
 
 ## Prerequisites
 
@@ -12,7 +13,8 @@ You need a Mac with the following installed:
     Xcode 15+     Mac App Store                      xcodebuild -version
     CMake 3.16+   brew install cmake                 cmake --version
 
-Xcode installs the Apple Clang C++17 compiler, the macOS SDKs (CoreAudio, CoreMIDI, CoreGraphics, ImageIO, Security, etc.), and the Swift toolchain. If you only want to run the C++ engine tests and do not need the full IDE, you can use the Xcode Command Line Tools alone (without the full Xcode app):
+Xcode includes the Apple Clang C++17 compiler, the macOS SDK, and the Swift toolchain.
+For the C++ engine tests alone, install the Xcode Command Line Tools and CMake.
 
     xcode-select --install       # installs git, clang, make, etc.
     brew install cmake           # CMake is not included with Xcode
@@ -33,10 +35,11 @@ Optional tools:
     cmake --build build
     ctest --test-dir build --output-on-failure
 
-The test suite contains 13 executables:
+CTest runs 13 engine tests and a test of the HP-25 calculator.
 
     Test                What it covers
     ----                --------------
+    test_hp25           Calculator keys, display, arithmetic, registers, and program execution
     test_eval           Core evaluator, JSON parser, basic graph execution
     test_phase2         String, list, dict, type, data, error primitives; multi-case dispatch; recursion
     test_phase3         OOP: classes, instance generators, get/set, inheritance
@@ -51,19 +54,86 @@ The test suite contains 13 executables:
     test_phase11_28     Phases 11-28: execution wires, loops, listMap, try/error, pattern matching, observables
     test_comprehensive  Full-language bridge test: all primitives, types, control flow, OOP, canvas
 
+### Example Tests
+
+To test all examples on macOS, run this command from the repository root.
+
+    python3 test_examples.py
+
+The script uses CMake to build the test harness in `test_output/`.
+It also compiles the Swift models and loads each project in the catalog.
+The tests move a node in each case and check that Save preserves the program data.
+The harness checks Basic Arithmetic after a value change, a reload, and a wire change.
+
+The C++ harness runs the entry method in each project.
+The tests check return values, console text, frame counts, and selected pixels.
+They use local HTTP responses and a silent audio device.
+
+CTest includes this suite on macOS if CMake finds Python 3.
+To add an example, put its JSON file in `examples/`.
+Add an entry to `examples/catalog.json`.
+In `test_examples.py`, add text results to `EXPECTED`. Add image checks to `CANVASES`.
+Use both tables if the program returns values and draws an image.
+
 ### Library Validation
 
     bash tests/test_libraries.sh
 
-Checks that all 10 library manifests are valid JSON, primitives are unique, C++ registration functions exist, and primitive counts match expectations.
+The tests check all 10 manifests, primitive names and counts, and C++ registration functions.
+They also compare the library nodes in the examples with their manifests.
 
 ### macOS App
 
-    xcodebuild -scheme Phograph -destination 'platform=macOS' build
+If Xcode reports a missing Metal toolchain, install the component.
+
+    xcodebuild -downloadComponent MetalToolchain
+
+Build the Mac Catalyst app from the repository root.
+
+    xcodebuild -scheme Phograph -destination 'platform=macOS,variant=Mac Catalyst' build
+
+### Mac UI Tests
+
+The [UI tests](../PhographUITests/PhographUITests.swift) use XCTest to control Phograph on a Mac.
+The tests require macOS 14 or later. The app still targets macOS 13.
+
+1. Save any open projects. The tests restart Phograph.
+2. Open `Phograph.xcodeproj` in Xcode.
+3. Select the **Phograph** scheme and **My Mac (Mac Catalyst)**.
+4. Press **Cmd+U**. Leave the screen unlocked and the keyboard and pointer free until the tests finish.
+5. Open the test report in Xcode to see the results and screenshots.
+
+You can also run the tests from Terminal in the same desktop session.
+
+    xcodebuild -scheme Phograph -destination 'platform=macOS,variant=Mac Catalyst' test
+
+To run only the wire test, use this command.
+
+    xcodebuild -scheme Phograph -destination 'platform=macOS,variant=Mac Catalyst' \
+        -only-testing:PhographUITests/PhographUITests/testReplaceWire test
+
+| Test | Expected result |
+| --- | --- |
+| Edit, save, and reopen | Basic Arithmetic returns 14. Change 2 to 3 and use **Save As**. Reopen to get 21. Change 3 to 5 and use **Save**. Reopen to get 35. |
+| Change cases | Both cases of `fib` open. The `main` method returns 55. |
+| Move a node | After **Zoom Out**, the node moves 50 points. The console opens without a change in scale. The result stays 14. |
+| Replace a wire | A new connection to the multiplier changes the result to 21. The **Outputs** node stays above the console. |
+| Run the dashboard | The canvas shows the chart. The console reports 1680, 240, and 340. |
+| Run the HP-25 | The calculator adds 2 and 3. A three-step program returns 314.16. The graph menu opens the selected case. |
+
+To test the separate [HP-25 app](hp25.md), use the **HP25** scheme.
+
+    xcodebuild -scheme HP25 -destination 'platform=macOS,variant=Mac Catalyst' test
+
+This test checks keyboard input, register precision, and the power switch.
+
+The save test creates a temporary folder and removes it after the test.
+Only this test writes a project file.
 
 ## Regenerating the Xcode Project
 
-The checked-in `Phograph.xcodeproj` is generated from `project.yml`. If you add or remove source files:
+XcodeGen reads `project.yml` to create `Phograph.xcodeproj`.
+If you add or remove source files, run these commands.
 
     brew install xcodegen   # one-time
     xcodegen generate
@@ -79,8 +149,6 @@ Contributions are welcome.
 
        cd phograph_core && cmake -B build && cmake --build build && ctest --test-dir build --output-on-failure
 
-5. Build the app (if you changed Swift/UI code):
-
-       xcodebuild -scheme Phograph -destination 'platform=macOS' build
+5. If you changed Swift code, run the [Mac UI tests](#mac-ui-tests).
 
 6. Open a pull request against `main`

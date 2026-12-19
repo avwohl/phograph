@@ -7,7 +7,7 @@
         {
           "name": "main",
           "num_inputs": 0,
-          "num_outputs": 0,
+          "num_outputs": 1,
           "cases": [
             {
               "nodes": [
@@ -24,27 +24,125 @@
                   "num_outputs": 1,
                   "value": {
                     "type": "string",
-                    "value": "HTTP GET - networking primitives not yet available"
+                    "value": "https://example.com/"
                   },
                   "output_names": [
-                    "msg"
+                    "URL"
                   ]
                 },
                 {
                   "id": 3,
                   "type": "primitive",
-                  "name": "log",
+                  "name": "http-get",
                   "num_inputs": 1,
-                  "num_outputs": 0,
+                  "num_outputs": 1,
+                  "library": "net",
+                  "control": "next-case-on-failure",
                   "input_names": [
-                    "msg"
+                    "URL"
+                  ],
+                  "output_names": [
+                    "HTML"
                   ]
                 },
                 {
                   "id": 4,
+                  "type": "constant",
+                  "num_inputs": 0,
+                  "num_outputs": 1,
+                  "value": {
+                    "type": "string",
+                    "value": "Example Domain"
+                  },
+                  "output_names": [
+                    "title"
+                  ]
+                },
+                {
+                  "id": 5,
+                  "type": "primitive",
+                  "name": "string-contains?",
+                  "num_inputs": 2,
+                  "num_outputs": 1,
+                  "input_names": [
+                    "HTML",
+                    "title"
+                  ],
+                  "output_names": [
+                    "found"
+                  ]
+                },
+                {
+                  "id": 6,
                   "type": "output_bar",
+                  "num_inputs": 1,
+                  "num_outputs": 0,
+                  "input_names": [
+                    "found"
+                  ]
+                }
+              ],
+              "wires": [
+                {
+                  "source_node": 2,
+                  "source_pin": 0,
+                  "target_node": 3,
+                  "target_pin": 0
+                },
+                {
+                  "source_node": 3,
+                  "source_pin": 0,
+                  "target_node": 5,
+                  "target_pin": 0,
+                  "name": "HTML"
+                },
+                {
+                  "source_node": 4,
+                  "source_pin": 0,
+                  "target_node": 5,
+                  "target_pin": 1,
+                  "name": "title"
+                },
+                {
+                  "source_node": 5,
+                  "source_pin": 0,
+                  "target_node": 6,
+                  "target_pin": 0,
+                  "name": "found"
+                }
+              ],
+              "input_bar_id": 1,
+              "output_bar_id": 6
+            },
+            {
+              "nodes": [
+                {
+                  "id": 1,
+                  "type": "input_bar",
                   "num_inputs": 0,
                   "num_outputs": 0
+                },
+                {
+                  "id": 2,
+                  "type": "constant",
+                  "num_inputs": 0,
+                  "num_outputs": 1,
+                  "value": {
+                    "type": "string",
+                    "value": "No response from example.com"
+                  },
+                  "output_names": [
+                    "message"
+                  ]
+                },
+                {
+                  "id": 3,
+                  "type": "output_bar",
+                  "num_inputs": 1,
+                  "num_outputs": 0,
+                  "input_names": [
+                    "message"
+                  ]
                 }
               ],
               "wires": [
@@ -53,15 +151,21 @@
                   "source_pin": 0,
                   "target_node": 3,
                   "target_pin": 0,
-                  "name": "msg"
+                  "name": "message"
                 }
               ],
               "input_bar_id": 1,
-              "output_bar_id": 4
+              "output_bar_id": 3
             }
           ]
         }
       ]
+    }
+  ],
+  "libraries": [
+    {
+      "name": "net",
+      "version": "1.0.0"
     }
   ]
 }

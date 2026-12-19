@@ -11,7 +11,8 @@ class IDEViewModel: ObservableObject {
     @Published var consoleOutput: String = ""
     @Published var statusMessage: String = "Ready"
     @Published var showFuzzyFinder: Bool = false
-    @Published var selectedMethodName: String?
+    @Published private(set) var currentMethod: MethodModel?
+    var selectedMethodName: String? { currentMethod?.name }
     @Published var selectedCaseIndex: Int = 0
 
     /// Panel visibility
@@ -21,6 +22,7 @@ class IDEViewModel: ObservableObject {
     @Published var showExampleBrowser: Bool = false
     @Published var showLibraryManager: Bool = false
     @Published var showExportSheet: Bool = false
+    @Published var keypad: KeypadSession?
     @Published var showCanvasOutput: Bool = false
     @Published var canvasOutputImage: UIImage?
     @Published var showFrontPanel: Bool = false
@@ -48,7 +50,8 @@ class IDEViewModel: ObservableObject {
 
     let bridge = PhographBridge()
     let libraryManager = LibraryManager()
-    var projectJSON: String?
+    private var engineJSON: String?
+    private(set) var pendingSave: ProjectDocument?
     private var graphCancellable: AnyCancellable?
 
     init() {
@@ -59,12 +62,6 @@ class IDEViewModel: ObservableObject {
         }
     }
 
-    /// Currently selected method model
-    var currentMethod: MethodModel? {
-        guard let name = selectedMethodName else { return nil }
-        return project?.findMethod(name)
-    }
-
     /// Subscribe to graph changes so the view re-renders when nodes/wires change
     private func observeGraph(_ graph: GraphModel?) {
         graphCancellable?.cancel()
@@ -73,7 +70,6 @@ class IDEViewModel: ObservableObject {
             DispatchQueue.main.async {
                 guard let self = self else { return }
                 self.graphRevision += 1
-                print("[OBSERVE] graphRevision now: \(self.graphRevision)")
             }
         }
     }
@@ -111,7 +107,6 @@ class IDEViewModel: ObservableObject {
     // MARK: - Load / Save
 
     func loadProject(json: String, from url: URL? = nil) {
-        projectJSON = json
         let model = ProjectModel(name: url?.deletingPathExtension().lastPathComponent ?? "Untitled")
         do {
             try model.loadFromJSON(json)
@@ -122,10 +117,10 @@ class IDEViewModel: ObservableObject {
             return
         }
         model.filePath = url
-        self.project = model
-
         do {
             try bridge.loadProjectJSON(json)
+            self.project = model
+            engineJSON = try model.json()
             statusMessage = url != nil ? "Opened \(model.name)" : "Project loaded"
         } catch {
             consoleOutput += "Error loading project: \(error.localizedDescription)\n"
@@ -137,64 +132,110 @@ class IDEViewModel: ObservableObject {
         // Resolve library references
         missingLibraries = libraryManager.resolveReferences(model.libraryReferences)
 
-        // Auto-select first method (check top-level methods, then class methods)
-        let firstMethod: MethodModel? = model.sections.lazy.compactMap { section in
-            if let m = section.methods.first { return m }
-            return section.classes.lazy.compactMap { $0.methods.first }.first
-        }.first
-        if let firstMethod = firstMethod {
-            selectMethod(name: firstMethod.name, caseIndex: 0)
+        if let method = model.initialMethod {
+            selectMethod(method)
+        } else {
+            currentMethod = nil
+            currentGraph = nil
+            selectedCaseIndex = 0
+            observeGraph(nil)
+        }
+    }
+
+    func prepareSaveAs() {
+        guard let project else { return }
+        do {
+            pendingSave = ProjectDocument(json: try project.json())
+            showSavePanel = true
+        } catch {
+            saveFailed(error)
         }
     }
 
     func saveProject(to url: URL) {
-        guard let json = projectJSON else {
-            consoleOutput += "Nothing to save — no project data loaded\n"
-            statusMessage = "Save failed"
-            return
-        }
+        guard let project else { return }
         do {
+            let json = try project.json()
+            let scoped = url.startAccessingSecurityScopedResource()
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
             try json.write(to: url, atomically: true, encoding: .utf8)
-            project?.filePath = url
-            project?.name = url.deletingPathExtension().lastPathComponent
-            project?.isDirty = false
-            statusMessage = "Saved"
+            saved(to: url, json: json)
         } catch {
-            consoleOutput += "Save error: \(error.localizedDescription)\n"
-            statusMessage = "Save failed"
+            saveFailed(error)
+        }
+    }
+
+    func finishSaveAs(_ result: Result<URL, Error>) {
+        defer { pendingSave = nil }
+        guard let document = pendingSave else { return }
+        switch result {
+        case .success(let url): saved(to: url, json: document.json)
+        case .failure(let error): saveFailed(error)
+        }
+    }
+
+    private func saved(to url: URL, json: String) {
+        guard let project else { return }
+        project.filePath = url
+        project.name = url.deletingPathExtension().lastPathComponent
+        project.isDirty = (try? project.json()) != json
+        statusMessage = project.isDirty ? "Saved. New edits remain." : "Saved"
+    }
+
+    private func saveFailed(_ error: Error) {
+        consoleOutput += "Save error: \(error.localizedDescription)\n"
+        showConsole = true
+        statusMessage = "Save failed"
+    }
+
+    private func syncEngine() throws {
+        guard let project else { throw ProjectModel.LoadError.noSections }
+        let json = try project.json()
+        if json != engineJSON {
+            try bridge.loadProjectJSON(json)
+            engineJSON = json
+        }
+    }
+
+    func prepareExport() {
+        do {
+            try syncEngine()
+            showExportSheet = true
+        } catch {
+            consoleOutput += "Export error: \(error.localizedDescription)\n"
+            showConsole = true
         }
     }
 
     // MARK: - Method Selection / Execution
 
-    func selectMethod(name: String, caseIndex: Int) {
-        selectedMethodName = name
-        selectedCaseIndex = caseIndex
-
-        // Build graph from project data
-        if let method = project?.findMethod(name),
-           caseIndex < method.casesRaw.count {
-            let graph = GraphModel.fromCaseJSON(
-                method.casesRaw[caseIndex],
-                methodName: name,
-                caseIndex: caseIndex
-            )
-            currentGraph = graph
-            observeGraph(graph)
-        } else {
-            let graph = GraphModel()
-            graph.methodName = name
-            graph.caseIndex = caseIndex
-            currentGraph = graph
-            observeGraph(graph)
+    func selectMethod(_ method: MethodModel, caseIndex: Int = 0) {
+        guard let project else { return }
+        guard method.casesRaw.indices.contains(caseIndex) else {
+            currentMethod = nil
+            currentGraph = nil
+            selectedCaseIndex = 0
+            observeGraph(nil)
+            return
         }
+        currentMethod = method
+        selectedCaseIndex = caseIndex
+        currentGraph = project.graph(for: method, caseIndex: caseIndex)
+        observeGraph(currentGraph)
     }
 
-    func runMethod(name: String) {
+    @MainActor func runMethod(name: String) {
         isRunning = true
         statusMessage = "Running \(name)..."
 
         do {
+            try syncEngine()
+            if name == "main", let definition = project?.keypadDefinition {
+                keypad = try KeypadSession(bridge: bridge, definition: definition)
+                statusMessage = "Ready"
+                isRunning = false
+                return
+            }
             let resultStr = try bridge.callMethod(name, inputsJSON: nil)
             // Parse the JSON result
             guard let data = resultStr.data(using: .utf8) else {
@@ -228,7 +269,10 @@ class IDEViewModel: ObservableObject {
                 if let outputs = json["outputs"] as? [Any], !outputs.isEmpty {
                     let outputStrs = outputs.map { val -> String in
                         if let s = val as? String { return s }
-                        if let n = val as? NSNumber { return n.stringValue }
+                        if let n = val as? NSNumber {
+                            if CFGetTypeID(n) == CFBooleanGetTypeID() { return String(n.boolValue) }
+                            return n.stringValue
+                        }
                         if val is NSNull { return "null" }
                         return "\(val)"
                     }
@@ -256,11 +300,21 @@ class IDEViewModel: ObservableObject {
         isRunning = false
     }
 
-    func runCurrentMethod() {
-        guard let name = selectedMethodName else {
+    private func runnableMethodName() -> String? {
+        guard let method = currentMethod else {
             consoleOutput += "No method selected\n"
-            return
+            return nil
         }
+        guard method.numInputs == 0 else {
+            showConsole = true
+            consoleOutput += "\(method.name) needs inputs. Select a method with no inputs, such as main.\n"
+            return nil
+        }
+        return method.name
+    }
+
+    @MainActor func runCurrentMethod() {
+        guard let name = runnableMethodName() else { return }
         runMethod(name: name)
     }
 
@@ -324,10 +378,13 @@ class IDEViewModel: ObservableObject {
         var newIds: Set<UUID> = []
         for id in graph.selectedNodeIds {
             guard let node = graph.nodes.first(where: { $0.id == id }) else { continue }
+            guard !node.isBar else { continue }
             let copy = GraphNodeModel(x: node.x + 30, y: node.y + 30, label: node.label, nodeType: node.nodeType)
             copy.inputPins = node.inputPins.map { PinModel(name: $0.name, index: $0.index) }
             copy.outputPins = node.outputPins.map { PinModel(name: $0.name, index: $0.index) }
+            copy.source = node.source
             copy.constantValue = node.constantValue
+            if let literal = node.editedLiteral { copy.editLiteral(literal) }
             copy.width = node.width
             copy.height = node.height
             copy.annotation = node.annotation
@@ -355,8 +412,12 @@ class IDEViewModel: ObservableObject {
     // MARK: - Debug
 
     func debugRun() {
-        guard let name = selectedMethodName else {
-            consoleOutput += "No method selected\n"
+        guard let name = runnableMethodName() else { return }
+        do {
+            try syncEngine()
+        } catch {
+            consoleOutput += "Debug error: \(error.localizedDescription)\n"
+            showConsole = true
             return
         }
         isDebugging = true
@@ -480,10 +541,10 @@ class IDEViewModel: ObservableObject {
 
     /// Find the class that owns the currently selected method, if any
     var selectedMethodOwnerClass: String? {
-        guard let name = selectedMethodName else { return nil }
+        guard let method = currentMethod else { return nil }
         for section in project?.sections ?? [] {
             for classDef in section.classes {
-                if classDef.methods.contains(where: { $0.name == name }) {
+                if classDef.methods.contains(where: { $0 === method }) {
                     return classDef.name
                 }
             }
@@ -522,12 +583,10 @@ class IDEViewModel: ObservableObject {
             baseName = "newMethod\(counter)"
         }
         let method = MethodModel(name: baseName, numInputs: 1, numOutputs: 1)
-        method.caseCount = 1
-        method.casesRaw = [[:]]
         classDef.methods.append(method)
         project?.isDirty = true
         graphRevision += 1
-        selectMethod(name: baseName, caseIndex: 0)
+        selectMethod(method)
     }
 
     func addAttribute(to classDef: ClassModel) {
@@ -554,12 +613,10 @@ class IDEViewModel: ObservableObject {
             baseName = "newMethod\(counter)"
         }
         let method = MethodModel(name: baseName, numInputs: 0, numOutputs: 0)
-        method.caseCount = 1
-        method.casesRaw = [[:]]
         section.methods.append(method)
         project?.isDirty = true
         graphRevision += 1
-        selectMethod(name: baseName, caseIndex: 0)
+        selectMethod(method)
     }
 
     // MARK: - Zoom
@@ -599,7 +656,7 @@ class IDEViewModel: ObservableObject {
         guard let method = currentMethod else { return }
         let next = selectedCaseIndex + 1
         if next < method.caseCount {
-            selectMethod(name: method.name, caseIndex: next)
+            selectMethod(method, caseIndex: next)
         }
     }
 
@@ -607,7 +664,7 @@ class IDEViewModel: ObservableObject {
         guard let method = currentMethod else { return }
         let prev = selectedCaseIndex - 1
         if prev >= 0 {
-            selectMethod(name: method.name, caseIndex: prev)
+            selectMethod(method, caseIndex: prev)
         }
     }
 
@@ -619,8 +676,9 @@ class IDEViewModel: ObservableObject {
             "concat", "length", "to-string",
             "get-nth", "append", "sort", "empty?",
             "dict-create", "dict-get", "dict-set",
-            "if", "log", "inspect",
-            "shape-rect", "shape-oval", "shape-group",
+            "if-else", "log", "inspect",
+            "map", "filter", "reduce", "method-ref", "call", "error?", "error-message",
+            "shape-rect", "shape-oval", "shape-group", "shape-text", "shape-set-font",
             "shape-set-fill", "shape-add-child",
             "create-canvas", "canvas-render",
         ]

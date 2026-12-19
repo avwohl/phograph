@@ -7,7 +7,7 @@
         {
           "name": "main",
           "num_inputs": 0,
-          "num_outputs": 0,
+          "num_outputs": 1,
           "cases": [
             {
               "nodes": [
@@ -24,27 +24,71 @@
                   "num_outputs": 1,
                   "value": {
                     "type": "string",
-                    "value": "JSON Parse - parsing primitives not yet available"
+                    "value": "{\"name\":\"Ada\",\"score\":42}"
                   },
                   "output_names": [
-                    "msg"
+                    "JSON"
                   ]
                 },
                 {
                   "id": 3,
                   "type": "primitive",
-                  "name": "log",
+                  "name": "json-parse",
                   "num_inputs": 1,
-                  "num_outputs": 0,
+                  "num_outputs": 1,
+                  "library": "net",
                   "input_names": [
-                    "msg"
+                    "JSON"
+                  ],
+                  "output_names": [
+                    "record"
                   ]
                 },
                 {
                   "id": 4,
-                  "type": "output_bar",
+                  "type": "constant",
                   "num_inputs": 0,
-                  "num_outputs": 0
+                  "num_outputs": 1,
+                  "value": {
+                    "type": "string",
+                    "value": "score"
+                  },
+                  "output_names": [
+                    "key"
+                  ]
+                },
+                {
+                  "id": 5,
+                  "type": "primitive",
+                  "name": "dict-get",
+                  "num_inputs": 2,
+                  "num_outputs": 1,
+                  "input_names": [
+                    "record",
+                    "key"
+                  ],
+                  "output_names": [
+                    "score"
+                  ]
+                },
+                {
+                  "id": 6,
+                  "type": "primitive",
+                  "name": "log",
+                  "num_inputs": 1,
+                  "num_outputs": 0,
+                  "input_names": [
+                    "score"
+                  ]
+                },
+                {
+                  "id": 7,
+                  "type": "output_bar",
+                  "num_inputs": 1,
+                  "num_outputs": 0,
+                  "input_names": [
+                    "score"
+                  ]
                 }
               ],
               "wires": [
@@ -52,16 +96,48 @@
                   "source_node": 2,
                   "source_pin": 0,
                   "target_node": 3,
+                  "target_pin": 0
+                },
+                {
+                  "source_node": 3,
+                  "source_pin": 0,
+                  "target_node": 5,
                   "target_pin": 0,
-                  "name": "msg"
+                  "name": "record"
+                },
+                {
+                  "source_node": 4,
+                  "source_pin": 0,
+                  "target_node": 5,
+                  "target_pin": 1,
+                  "name": "key"
+                },
+                {
+                  "source_node": 5,
+                  "source_pin": 0,
+                  "target_node": 6,
+                  "target_pin": 0
+                },
+                {
+                  "source_node": 5,
+                  "source_pin": 0,
+                  "target_node": 7,
+                  "target_pin": 0,
+                  "name": "score"
                 }
               ],
               "input_bar_id": 1,
-              "output_bar_id": 4
+              "output_bar_id": 7
             }
           ]
         }
       ]
+    }
+  ],
+  "libraries": [
+    {
+      "name": "net",
+      "version": "1.0.0"
     }
   ]
 }

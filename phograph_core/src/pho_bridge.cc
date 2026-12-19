@@ -74,12 +74,39 @@ void pho_engine_init_prims(void) {
 int pho_engine_load_json(PhoEngineRef engine, const char* json, size_t json_len) {
     std::string json_str(json, json_len);
     std::string error;
-    engine->project = pho::Project{}; // reset
-    if (!pho::load_project_from_json(json_str, engine->project, error)) {
+    pho::Project project;
+    if (!pho::load_project_from_json(json_str, project, error)) {
         engine->last_error = error;
         return -1;
     }
+    engine->project = std::move(project);
+    // A console example must not display the last frame of the previous project.
+    engine->pixel_buffer.clear();
+    engine->buffer_width = engine->buffer_height = 0;
     return 0;
+}
+
+// The console and collection display strings can contain quotes and control characters.
+static std::string json_string(const std::string& text) {
+    std::string out = "\"";
+    for (unsigned char ch : text) {
+        switch (ch) {
+            case '"': out += "\\\""; break;
+            case '\\': out += "\\\\"; break;
+            case '\n': out += "\\n"; break;
+            case '\r': out += "\\r"; break;
+            case '\t': out += "\\t"; break;
+            default:
+                if (ch < 0x20) {
+                    char escape[7];
+                    snprintf(escape, sizeof(escape), "\\u%04x", static_cast<unsigned>(ch));
+                    out += escape;
+                } else {
+                    out += static_cast<char>(ch);
+                }
+        }
+    }
+    return out + "\"";
 }
 
 const char* pho_engine_call_method(PhoEngineRef engine, const char* method_name,
@@ -139,20 +166,7 @@ const char* pho_engine_call_method(PhoEngineRef engine, const char* method_name,
         } else if (result.status == pho::EvalStatus::Failure) {
             msg = "method failed (all cases exhausted)";
         }
-        if (!msg.empty()) {
-            out += ",\"error\":\"";
-            for (char ch : msg) {
-                switch (ch) {
-                    case '"': out += "\\\""; break;
-                    case '\\': out += "\\\\"; break;
-                    case '\n': out += "\\n"; break;
-                    case '\r': out += "\\r"; break;
-                    case '\t': out += "\\t"; break;
-                    default: out += ch; break;
-                }
-            }
-            out += "\"";
-        }
+        if (!msg.empty()) out += ",\"error\":" + json_string(msg);
     }
 
     out += ",\"outputs\":[";
@@ -169,41 +183,15 @@ const char* pho_engine_call_method(PhoEngineRef engine, const char* method_name,
                 break;
             }
             case pho::ValueTag::Boolean: out += v.as_boolean() ? "true" : "false"; break;
-            case pho::ValueTag::String: {
-                // Escape string for JSON
-                out += "\"";
-                for (char ch : v.as_string()->str()) {
-                    switch (ch) {
-                        case '"': out += "\\\""; break;
-                        case '\\': out += "\\\\"; break;
-                        case '\n': out += "\\n"; break;
-                        case '\r': out += "\\r"; break;
-                        case '\t': out += "\\t"; break;
-                        default: out += ch; break;
-                    }
-                }
-                out += "\"";
-                break;
-            }
-            default: out += "\"" + v.to_display_string() + "\""; break;
+            case pho::ValueTag::String: out += json_string(v.as_string()->str()); break;
+            default: out += json_string(v.to_display_string()); break;
         }
     }
     out += "]";
 
     // Include console output
     if (!engine->console_buffer.empty()) {
-        out += ",\"console\":\"";
-        for (char ch : engine->console_buffer) {
-            switch (ch) {
-                case '"': out += "\\\""; break;
-                case '\\': out += "\\\\"; break;
-                case '\n': out += "\\n"; break;
-                case '\r': out += "\\r"; break;
-                case '\t': out += "\\t"; break;
-                default: out += ch; break;
-            }
-        }
-        out += "\"";
+        out += ",\"console\":" + json_string(engine->console_buffer);
     }
 
     out += "}";

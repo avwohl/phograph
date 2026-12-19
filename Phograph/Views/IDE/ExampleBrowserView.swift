@@ -101,6 +101,9 @@ struct ExampleBrowserView: View {
         .onAppear {
             selectedCategory = categories.first
         }
+        .onChange(of: selectedCategory) { _ in
+            selectedExample = nil
+        }
     }
 
     private func openSelected() {

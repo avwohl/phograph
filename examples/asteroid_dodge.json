@@ -29,8 +29,8 @@
       "methods": [
         {
           "name": "game-tick",
-          "num_inputs": 2,
-          "num_outputs": 2,
+          "num_inputs": 3,
+          "num_outputs": 3,
           "cases": [
             {
               "nodes": [
@@ -38,10 +38,53 @@
                   "id": 1,
                   "type": "input_bar",
                   "num_inputs": 0,
-                  "num_outputs": 2,
+                  "num_outputs": 3,
                   "output_names": [
                     "rock",
-                    "canvas"
+                    "canvas",
+                    "frames left"
+                  ]
+                },
+                {
+                  "id": 32,
+                  "type": "constant",
+                  "num_inputs": 0,
+                  "num_outputs": 1,
+                  "value": {
+                    "type": "integer",
+                    "value": 1
+                  },
+                  "output_names": [
+                    "one"
+                  ]
+                },
+                {
+                  "id": 33,
+                  "type": "primitive",
+                  "name": ">=",
+                  "num_inputs": 2,
+                  "num_outputs": 1,
+                  "control": "terminate-on-failure",
+                  "input_names": [
+                    "frames left",
+                    "one"
+                  ],
+                  "output_names": [
+                    "continue"
+                  ]
+                },
+                {
+                  "id": 34,
+                  "type": "primitive",
+                  "name": "-",
+                  "num_inputs": 2,
+                  "num_outputs": 1,
+                  "input_names": [
+                    "frames left",
+                    "one"
+                  ],
+                  "output_names": [
+                    "frames left"
                   ]
                 },
                 {
@@ -280,11 +323,12 @@
                 {
                   "id": 31,
                   "type": "output_bar",
-                  "num_inputs": 2,
+                  "num_inputs": 3,
                   "num_outputs": 0,
                   "input_names": [
                     "rock",
-                    "canvas"
+                    "canvas",
+                    "frames left"
                   ]
                 }
               ],
@@ -538,6 +582,46 @@
                   "target_node": 31,
                   "target_pin": 1,
                   "name": "canvas"
+                },
+                {
+                  "source_node": 1,
+                  "source_pin": 2,
+                  "target_node": 33,
+                  "target_pin": 0,
+                  "name": "frames left"
+                },
+                {
+                  "source_node": 32,
+                  "source_pin": 0,
+                  "target_node": 33,
+                  "target_pin": 1
+                },
+                {
+                  "source_node": 1,
+                  "source_pin": 2,
+                  "target_node": 34,
+                  "target_pin": 0,
+                  "name": "frames left"
+                },
+                {
+                  "source_node": 32,
+                  "source_pin": 0,
+                  "target_node": 34,
+                  "target_pin": 1
+                },
+                {
+                  "source_node": 34,
+                  "source_pin": 0,
+                  "target_node": 31,
+                  "target_pin": 2,
+                  "name": "frames left"
+                },
+                {
+                  "source_node": 33,
+                  "source_pin": 0,
+                  "target_node": 2,
+                  "target_pin": 0,
+                  "is_execution": true
                 }
               ],
               "input_bar_id": 1,
@@ -586,12 +670,35 @@
                   "num_outputs": 1
                 },
                 {
+                  "id": 7,
+                  "type": "constant",
+                  "num_inputs": 0,
+                  "num_outputs": 1,
+                  "value": {
+                    "type": "integer",
+                    "value": 60
+                  },
+                  "output_names": [
+                    "frames"
+                  ]
+                },
+                {
                   "id": 5,
                   "type": "method_call",
                   "name": "game-tick",
-                  "num_inputs": 2,
-                  "num_outputs": 2,
-                  "annotation": "loop"
+                  "num_inputs": 3,
+                  "num_outputs": 3,
+                  "annotation": "loop",
+                  "input_names": [
+                    "rock",
+                    "canvas",
+                    "frames left"
+                  ],
+                  "output_names": [
+                    "rock",
+                    "canvas",
+                    "frames left"
+                  ]
                 },
                 {
                   "id": 6,
@@ -624,6 +731,13 @@
                   "source_pin": 0,
                   "target_node": 5,
                   "target_pin": 1
+                },
+                {
+                  "source_node": 7,
+                  "source_pin": 0,
+                  "target_node": 5,
+                  "target_pin": 2,
+                  "name": "frames"
                 }
               ],
               "input_bar_id": 1,

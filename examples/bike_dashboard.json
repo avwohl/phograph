@@ -1,0 +1,705 @@
+{
+  "name": "Bike Traffic Dashboard",
+  "sections": [
+    {
+      "name": "Main",
+      "methods": [
+        {
+          "name": "main",
+          "num_inputs": 0,
+          "num_outputs": 3,
+          "output_names": [
+            "total",
+            "average",
+            "peak"
+          ],
+          "cases": [
+            {
+              "nodes": [
+                {"id": 1, "type": "input_bar", "num_inputs": 0, "num_outputs": 0},
+                {"id": 2, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": [180, 260, 220, 340, 290, 160, 230], "output_names": ["rides"]},
+                {"id": 3, "type": "method_call", "num_inputs": 1, "num_outputs": 1, "name": "valid-week", "control": "next-case-on-failure", "output_names": ["result"]},
+                {"id": 4, "type": "method_call", "num_inputs": 1, "num_outputs": 3, "name": "statistics", "output_names": ["total", "average", "peak"]},
+                {"id": 5, "type": "method_call", "num_inputs": 3, "num_outputs": 1, "name": "header", "output_names": ["summary"]},
+                {"id": 6, "type": "method_call", "num_inputs": 2, "num_outputs": 1, "name": "chart", "output_names": ["bars"]},
+                {"id": 7, "type": "primitive", "num_inputs": 2, "num_outputs": 1, "name": "shape-group", "output_names": ["group"]},
+                {"id": 8, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": 760, "output_names": ["value"]},
+                {"id": 9, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": 464, "output_names": ["value"]},
+                {"id": 10, "type": "primitive", "num_inputs": 2, "num_outputs": 1, "name": "create-canvas", "output_names": ["result"]},
+                {"id": 11, "type": "primitive", "num_inputs": 2, "num_outputs": 1, "name": "canvas-render", "output_names": ["canvas"]},
+                {"id": 12, "type": "output_bar", "num_inputs": 3, "num_outputs": 0, "input_names": ["total", "average", "peak"]}
+              ],
+              "wires": [
+                {"source_node": 2, "source_pin": 0, "target_node": 3, "target_pin": 0},
+                {"source_node": 2, "source_pin": 0, "target_node": 4, "target_pin": 0},
+                {"source_node": 3, "source_pin": 0, "target_node": 4, "target_pin": 0, "is_execution": true},
+                {"source_node": 4, "source_pin": 0, "target_node": 5, "target_pin": 0},
+                {"source_node": 4, "source_pin": 1, "target_node": 5, "target_pin": 1},
+                {"source_node": 4, "source_pin": 2, "target_node": 5, "target_pin": 2},
+                {"source_node": 2, "source_pin": 0, "target_node": 6, "target_pin": 0},
+                {"source_node": 4, "source_pin": 2, "target_node": 6, "target_pin": 1},
+                {"source_node": 5, "source_pin": 0, "target_node": 7, "target_pin": 0},
+                {"source_node": 6, "source_pin": 0, "target_node": 7, "target_pin": 1},
+                {"source_node": 8, "source_pin": 0, "target_node": 10, "target_pin": 0},
+                {"source_node": 9, "source_pin": 0, "target_node": 10, "target_pin": 1},
+                {"source_node": 10, "source_pin": 0, "target_node": 11, "target_pin": 0},
+                {"source_node": 7, "source_pin": 0, "target_node": 11, "target_pin": 1},
+                {"source_node": 4, "source_pin": 0, "target_node": 12, "target_pin": 0},
+                {"source_node": 4, "source_pin": 1, "target_node": 12, "target_pin": 1},
+                {"source_node": 4, "source_pin": 2, "target_node": 12, "target_pin": 2}
+              ],
+              "input_bar_id": 1,
+              "output_bar_id": 12
+            },
+            {
+              "nodes": [
+                {"id": 1, "type": "input_bar", "num_inputs": 0, "num_outputs": 0},
+                {"id": 2, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": "Enter seven whole numbers from 0 to 9999.", "output_names": ["value"]},
+                {"id": 3, "type": "primitive", "num_inputs": 1, "num_outputs": 1, "name": "log", "output_names": ["result"]},
+                {"id": 4, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": null, "output_names": ["value"]},
+                {"id": 5, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": null, "output_names": ["value"]},
+                {"id": 6, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": null, "output_names": ["value"]},
+                {"id": 7, "type": "output_bar", "num_inputs": 3, "num_outputs": 0, "input_names": ["total", "average", "peak"]}
+              ],
+              "wires": [
+                {"source_node": 2, "source_pin": 0, "target_node": 3, "target_pin": 0},
+                {"source_node": 4, "source_pin": 0, "target_node": 7, "target_pin": 0},
+                {"source_node": 5, "source_pin": 0, "target_node": 7, "target_pin": 1},
+                {"source_node": 6, "source_pin": 0, "target_node": 7, "target_pin": 2}
+              ],
+              "input_bar_id": 1,
+              "output_bar_id": 7
+            }
+          ]
+        },
+        {
+          "name": "valid-week",
+          "num_inputs": 1,
+          "num_outputs": 1,
+          "input_names": [
+            "rides"
+          ],
+          "output_names": [
+            "valid"
+          ],
+          "cases": [
+            {
+              "nodes": [
+                {"id": 1, "type": "input_bar", "num_inputs": 0, "num_outputs": 1, "output_names": ["rides"]},
+                {"id": 2, "type": "primitive", "num_inputs": 1, "num_outputs": 1, "name": "list?", "control": "next-case-on-failure", "output_names": ["result"]},
+                {"id": 3, "type": "primitive", "num_inputs": 1, "num_outputs": 1, "name": "length", "output_names": ["result"]},
+                {"id": 4, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": 7, "output_names": ["value"]},
+                {"id": 5, "type": "primitive", "num_inputs": 2, "num_outputs": 1, "name": "=", "control": "next-case-on-failure", "output_names": ["result"]},
+                {"id": 6, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": "valid-count", "output_names": ["value"]},
+                {"id": 7, "type": "primitive", "num_inputs": 1, "num_outputs": 1, "name": "method-ref", "output_names": ["method"]},
+                {"id": 8, "type": "primitive", "num_inputs": 2, "num_outputs": 1, "name": "all?", "output_names": ["result"]},
+                {"id": 9, "type": "output_bar", "num_inputs": 1, "num_outputs": 0, "input_names": ["valid"]}
+              ],
+              "wires": [
+                {"source_node": 1, "source_pin": 0, "target_node": 2, "target_pin": 0},
+                {"source_node": 1, "source_pin": 0, "target_node": 3, "target_pin": 0},
+                {"source_node": 2, "source_pin": 0, "target_node": 3, "target_pin": 0, "is_execution": true},
+                {"source_node": 3, "source_pin": 0, "target_node": 5, "target_pin": 0},
+                {"source_node": 4, "source_pin": 0, "target_node": 5, "target_pin": 1},
+                {"source_node": 6, "source_pin": 0, "target_node": 7, "target_pin": 0},
+                {"source_node": 1, "source_pin": 0, "target_node": 8, "target_pin": 0},
+                {"source_node": 7, "source_pin": 0, "target_node": 8, "target_pin": 1},
+                {"source_node": 5, "source_pin": 0, "target_node": 8, "target_pin": 0, "is_execution": true},
+                {"source_node": 8, "source_pin": 0, "target_node": 9, "target_pin": 0}
+              ],
+              "input_bar_id": 1,
+              "output_bar_id": 9
+            },
+            {
+              "nodes": [
+                {"id": 1, "type": "input_bar", "num_inputs": 0, "num_outputs": 1, "output_names": ["rides"]},
+                {"id": 2, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": false, "output_names": ["value"]},
+                {"id": 3, "type": "output_bar", "num_inputs": 1, "num_outputs": 0, "input_names": ["valid"]}
+              ],
+              "wires": [
+                {"source_node": 2, "source_pin": 0, "target_node": 3, "target_pin": 0}
+              ],
+              "input_bar_id": 1,
+              "output_bar_id": 3
+            }
+          ]
+        },
+        {
+          "name": "valid-count",
+          "num_inputs": 1,
+          "num_outputs": 1,
+          "input_names": [
+            "count"
+          ],
+          "output_names": [
+            "valid"
+          ],
+          "cases": [
+            {
+              "nodes": [
+                {"id": 1, "type": "input_bar", "num_inputs": 0, "num_outputs": 1, "output_names": ["count"]},
+                {"id": 2, "type": "primitive", "num_inputs": 1, "num_outputs": 1, "name": "integer?", "output_names": ["result"]},
+                {"id": 3, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": 0, "output_names": ["value"]},
+                {"id": 4, "type": "primitive", "num_inputs": 2, "num_outputs": 1, "name": ">=", "output_names": ["result"]},
+                {"id": 5, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": 9999, "output_names": ["value"]},
+                {"id": 6, "type": "primitive", "num_inputs": 2, "num_outputs": 1, "name": "<=", "output_names": ["result"]},
+                {"id": 7, "type": "primitive", "num_inputs": 2, "num_outputs": 1, "name": "and", "output_names": ["result"]},
+                {"id": 8, "type": "primitive", "num_inputs": 2, "num_outputs": 1, "name": "and", "output_names": ["result"]},
+                {"id": 9, "type": "output_bar", "num_inputs": 1, "num_outputs": 0, "input_names": ["valid"]}
+              ],
+              "wires": [
+                {"source_node": 1, "source_pin": 0, "target_node": 2, "target_pin": 0},
+                {"source_node": 1, "source_pin": 0, "target_node": 4, "target_pin": 0},
+                {"source_node": 3, "source_pin": 0, "target_node": 4, "target_pin": 1},
+                {"source_node": 1, "source_pin": 0, "target_node": 6, "target_pin": 0},
+                {"source_node": 5, "source_pin": 0, "target_node": 6, "target_pin": 1},
+                {"source_node": 4, "source_pin": 0, "target_node": 7, "target_pin": 0},
+                {"source_node": 6, "source_pin": 0, "target_node": 7, "target_pin": 1},
+                {"source_node": 2, "source_pin": 0, "target_node": 8, "target_pin": 0},
+                {"source_node": 7, "source_pin": 0, "target_node": 8, "target_pin": 1},
+                {"source_node": 8, "source_pin": 0, "target_node": 9, "target_pin": 0}
+              ],
+              "input_bar_id": 1,
+              "output_bar_id": 9
+            }
+          ]
+        },
+        {
+          "name": "statistics",
+          "num_inputs": 1,
+          "num_outputs": 3,
+          "input_names": [
+            "rides"
+          ],
+          "output_names": [
+            "total",
+            "average",
+            "peak"
+          ],
+          "cases": [
+            {
+              "nodes": [
+                {"id": 1, "type": "input_bar", "num_inputs": 0, "num_outputs": 1, "output_names": ["rides"]},
+                {"id": 2, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": "add", "output_names": ["value"]},
+                {"id": 3, "type": "primitive", "num_inputs": 1, "num_outputs": 1, "name": "method-ref", "output_names": ["method"]},
+                {"id": 4, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": 0, "output_names": ["value"]},
+                {"id": 5, "type": "primitive", "num_inputs": 3, "num_outputs": 1, "name": "reduce", "output_names": ["total"]},
+                {"id": 6, "type": "primitive", "num_inputs": 1, "num_outputs": 1, "name": "length", "output_names": ["result"]},
+                {"id": 7, "type": "primitive", "num_inputs": 2, "num_outputs": 1, "name": "/", "output_names": ["result"]},
+                {"id": 8, "type": "primitive", "num_inputs": 1, "num_outputs": 1, "name": "round", "output_names": ["average"]},
+                {"id": 9, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": "larger", "output_names": ["value"]},
+                {"id": 10, "type": "primitive", "num_inputs": 1, "num_outputs": 1, "name": "method-ref", "output_names": ["method"]},
+                {"id": 11, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": 0, "output_names": ["value"]},
+                {"id": 12, "type": "primitive", "num_inputs": 3, "num_outputs": 1, "name": "reduce", "output_names": ["peak"]},
+                {"id": 13, "type": "output_bar", "num_inputs": 3, "num_outputs": 0, "input_names": ["total", "average", "peak"]}
+              ],
+              "wires": [
+                {"source_node": 2, "source_pin": 0, "target_node": 3, "target_pin": 0},
+                {"source_node": 1, "source_pin": 0, "target_node": 5, "target_pin": 0},
+                {"source_node": 4, "source_pin": 0, "target_node": 5, "target_pin": 1},
+                {"source_node": 3, "source_pin": 0, "target_node": 5, "target_pin": 2},
+                {"source_node": 1, "source_pin": 0, "target_node": 6, "target_pin": 0},
+                {"source_node": 5, "source_pin": 0, "target_node": 7, "target_pin": 0},
+                {"source_node": 6, "source_pin": 0, "target_node": 7, "target_pin": 1},
+                {"source_node": 7, "source_pin": 0, "target_node": 8, "target_pin": 0},
+                {"source_node": 9, "source_pin": 0, "target_node": 10, "target_pin": 0},
+                {"source_node": 1, "source_pin": 0, "target_node": 12, "target_pin": 0},
+                {"source_node": 11, "source_pin": 0, "target_node": 12, "target_pin": 1},
+                {"source_node": 10, "source_pin": 0, "target_node": 12, "target_pin": 2},
+                {"source_node": 5, "source_pin": 0, "target_node": 13, "target_pin": 0},
+                {"source_node": 8, "source_pin": 0, "target_node": 13, "target_pin": 1},
+                {"source_node": 12, "source_pin": 0, "target_node": 13, "target_pin": 2}
+              ],
+              "input_bar_id": 1,
+              "output_bar_id": 13
+            }
+          ]
+        },
+        {
+          "name": "add",
+          "num_inputs": 2,
+          "num_outputs": 1,
+          "input_names": [
+            "left",
+            "right"
+          ],
+          "output_names": [
+            "answer"
+          ],
+          "cases": [
+            {
+              "nodes": [
+                {"id": 1, "type": "input_bar", "num_inputs": 0, "num_outputs": 2, "output_names": ["left", "right"]},
+                {"id": 2, "type": "primitive", "num_inputs": 2, "num_outputs": 1, "name": "+", "output_names": ["result"]},
+                {"id": 3, "type": "output_bar", "num_inputs": 1, "num_outputs": 0, "input_names": ["answer"]}
+              ],
+              "wires": [
+                {"source_node": 1, "source_pin": 0, "target_node": 2, "target_pin": 0},
+                {"source_node": 1, "source_pin": 1, "target_node": 2, "target_pin": 1},
+                {"source_node": 2, "source_pin": 0, "target_node": 3, "target_pin": 0}
+              ],
+              "input_bar_id": 1,
+              "output_bar_id": 3
+            }
+          ]
+        },
+        {
+          "name": "larger",
+          "num_inputs": 2,
+          "num_outputs": 1,
+          "input_names": [
+            "left",
+            "right"
+          ],
+          "output_names": [
+            "answer"
+          ],
+          "cases": [
+            {
+              "nodes": [
+                {"id": 1, "type": "input_bar", "num_inputs": 0, "num_outputs": 2, "output_names": ["left", "right"]},
+                {"id": 2, "type": "primitive", "num_inputs": 2, "num_outputs": 1, "name": "max", "output_names": ["result"]},
+                {"id": 3, "type": "output_bar", "num_inputs": 1, "num_outputs": 0, "input_names": ["answer"]}
+              ],
+              "wires": [
+                {"source_node": 1, "source_pin": 0, "target_node": 2, "target_pin": 0},
+                {"source_node": 1, "source_pin": 1, "target_node": 2, "target_pin": 1},
+                {"source_node": 2, "source_pin": 0, "target_node": 3, "target_pin": 0}
+              ],
+              "input_bar_id": 1,
+              "output_bar_id": 3
+            }
+          ]
+        },
+        {
+          "name": "header",
+          "num_inputs": 3,
+          "num_outputs": 1,
+          "input_names": [
+            "total",
+            "average",
+            "peak"
+          ],
+          "output_names": [
+            "header"
+          ],
+          "cases": [
+            {
+              "nodes": [
+                {"id": 1, "type": "input_bar", "num_inputs": 0, "num_outputs": 3, "output_names": ["total", "average", "peak"]},
+                {"id": 2, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": 0, "output_names": ["value"]},
+                {"id": 3, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": 0, "output_names": ["value"]},
+                {"id": 4, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": 760, "output_names": ["value"]},
+                {"id": 5, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": 464, "output_names": ["value"]},
+                {"id": 6, "type": "primitive", "num_inputs": 4, "num_outputs": 1, "name": "shape-rect", "output_names": ["result"]},
+                {"id": 7, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": [0.058824, 0.109804, 0.176471], "output_names": ["value"]},
+                {"id": 8, "type": "primitive", "num_inputs": 2, "num_outputs": 1, "name": "shape-set-fill", "output_names": ["shape"]},
+                {"id": 9, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": 34, "output_names": ["value"]},
+                {"id": 10, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": 18, "output_names": ["value"]},
+                {"id": 11, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": "Weekly bike traffic", "output_names": ["value"]},
+                {"id": 12, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": 26, "output_names": ["value"]},
+                {"id": 13, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": [0.952941, 0.972549, 1.0], "output_names": ["value"]},
+                {"id": 14, "type": "method_call", "num_inputs": 5, "num_outputs": 1, "name": "label", "output_names": ["text"]},
+                {"id": 15, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": 596, "output_names": ["value"]},
+                {"id": 16, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": 24, "output_names": ["value"]},
+                {"id": 17, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": "RIDES  /  7 DAYS", "output_names": ["value"]},
+                {"id": 18, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": 14, "output_names": ["value"]},
+                {"id": 19, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": [0.290196, 0.870588, 0.819608], "output_names": ["value"]},
+                {"id": 20, "type": "method_call", "num_inputs": 5, "num_outputs": 1, "name": "label", "output_names": ["text"]},
+                {"id": 21, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": 36, "output_names": ["value"]},
+                {"id": 22, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": 70, "output_names": ["value"]},
+                {"id": 23, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": 688, "output_names": ["value"]},
+                {"id": 24, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": 1, "output_names": ["value"]},
+                {"id": 25, "type": "primitive", "num_inputs": 4, "num_outputs": 1, "name": "shape-rect", "output_names": ["result"]},
+                {"id": 26, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": [0.196078, 0.270588, 0.360784], "output_names": ["value"]},
+                {"id": 27, "type": "primitive", "num_inputs": 2, "num_outputs": 1, "name": "shape-set-fill", "output_names": ["shape"]},
+                {"id": 28, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": 36, "output_names": ["value"]},
+                {"id": 29, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": "TOTAL RIDES", "output_names": ["value"]},
+                {"id": 30, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": [0.952941, 0.972549, 1.0], "output_names": ["value"]},
+                {"id": 31, "type": "method_call", "num_inputs": 4, "num_outputs": 1, "name": "metric", "output_names": ["result"]},
+                {"id": 32, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": 278, "output_names": ["value"]},
+                {"id": 33, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": "DAILY AVERAGE", "output_names": ["value"]},
+                {"id": 34, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": [0.290196, 0.870588, 0.819608], "output_names": ["value"]},
+                {"id": 35, "type": "method_call", "num_inputs": 4, "num_outputs": 1, "name": "metric", "output_names": ["result"]},
+                {"id": 36, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": 520, "output_names": ["value"]},
+                {"id": 37, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": "DAILY PEAK", "output_names": ["value"]},
+                {"id": 38, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": [1.0, 0.721569, 0.337255], "output_names": ["value"]},
+                {"id": 39, "type": "method_call", "num_inputs": 4, "num_outputs": 1, "name": "metric", "output_names": ["result"]},
+                {"id": 40, "type": "primitive", "num_inputs": 2, "num_outputs": 1, "name": "shape-group", "output_names": ["group"]},
+                {"id": 41, "type": "primitive", "num_inputs": 2, "num_outputs": 1, "name": "shape-group", "output_names": ["group"]},
+                {"id": 42, "type": "primitive", "num_inputs": 2, "num_outputs": 1, "name": "shape-group", "output_names": ["group"]},
+                {"id": 43, "type": "primitive", "num_inputs": 2, "num_outputs": 1, "name": "shape-group", "output_names": ["group"]},
+                {"id": 44, "type": "primitive", "num_inputs": 2, "num_outputs": 1, "name": "shape-group", "output_names": ["group"]},
+                {"id": 45, "type": "primitive", "num_inputs": 2, "num_outputs": 1, "name": "shape-group", "output_names": ["group"]},
+                {"id": 46, "type": "output_bar", "num_inputs": 1, "num_outputs": 0, "input_names": ["header"]}
+              ],
+              "wires": [
+                {"source_node": 2, "source_pin": 0, "target_node": 6, "target_pin": 0},
+                {"source_node": 3, "source_pin": 0, "target_node": 6, "target_pin": 1},
+                {"source_node": 4, "source_pin": 0, "target_node": 6, "target_pin": 2},
+                {"source_node": 5, "source_pin": 0, "target_node": 6, "target_pin": 3},
+                {"source_node": 6, "source_pin": 0, "target_node": 8, "target_pin": 0},
+                {"source_node": 7, "source_pin": 0, "target_node": 8, "target_pin": 1},
+                {"source_node": 9, "source_pin": 0, "target_node": 14, "target_pin": 0},
+                {"source_node": 10, "source_pin": 0, "target_node": 14, "target_pin": 1},
+                {"source_node": 11, "source_pin": 0, "target_node": 14, "target_pin": 2},
+                {"source_node": 12, "source_pin": 0, "target_node": 14, "target_pin": 3},
+                {"source_node": 13, "source_pin": 0, "target_node": 14, "target_pin": 4},
+                {"source_node": 15, "source_pin": 0, "target_node": 20, "target_pin": 0},
+                {"source_node": 16, "source_pin": 0, "target_node": 20, "target_pin": 1},
+                {"source_node": 17, "source_pin": 0, "target_node": 20, "target_pin": 2},
+                {"source_node": 18, "source_pin": 0, "target_node": 20, "target_pin": 3},
+                {"source_node": 19, "source_pin": 0, "target_node": 20, "target_pin": 4},
+                {"source_node": 21, "source_pin": 0, "target_node": 25, "target_pin": 0},
+                {"source_node": 22, "source_pin": 0, "target_node": 25, "target_pin": 1},
+                {"source_node": 23, "source_pin": 0, "target_node": 25, "target_pin": 2},
+                {"source_node": 24, "source_pin": 0, "target_node": 25, "target_pin": 3},
+                {"source_node": 25, "source_pin": 0, "target_node": 27, "target_pin": 0},
+                {"source_node": 26, "source_pin": 0, "target_node": 27, "target_pin": 1},
+                {"source_node": 28, "source_pin": 0, "target_node": 31, "target_pin": 0},
+                {"source_node": 29, "source_pin": 0, "target_node": 31, "target_pin": 1},
+                {"source_node": 1, "source_pin": 0, "target_node": 31, "target_pin": 2},
+                {"source_node": 30, "source_pin": 0, "target_node": 31, "target_pin": 3},
+                {"source_node": 32, "source_pin": 0, "target_node": 35, "target_pin": 0},
+                {"source_node": 33, "source_pin": 0, "target_node": 35, "target_pin": 1},
+                {"source_node": 1, "source_pin": 1, "target_node": 35, "target_pin": 2},
+                {"source_node": 34, "source_pin": 0, "target_node": 35, "target_pin": 3},
+                {"source_node": 36, "source_pin": 0, "target_node": 39, "target_pin": 0},
+                {"source_node": 37, "source_pin": 0, "target_node": 39, "target_pin": 1},
+                {"source_node": 1, "source_pin": 2, "target_node": 39, "target_pin": 2},
+                {"source_node": 38, "source_pin": 0, "target_node": 39, "target_pin": 3},
+                {"source_node": 31, "source_pin": 0, "target_node": 40, "target_pin": 0},
+                {"source_node": 35, "source_pin": 0, "target_node": 40, "target_pin": 1},
+                {"source_node": 40, "source_pin": 0, "target_node": 41, "target_pin": 0},
+                {"source_node": 39, "source_pin": 0, "target_node": 41, "target_pin": 1},
+                {"source_node": 8, "source_pin": 0, "target_node": 42, "target_pin": 0},
+                {"source_node": 14, "source_pin": 0, "target_node": 42, "target_pin": 1},
+                {"source_node": 20, "source_pin": 0, "target_node": 43, "target_pin": 0},
+                {"source_node": 27, "source_pin": 0, "target_node": 43, "target_pin": 1},
+                {"source_node": 42, "source_pin": 0, "target_node": 44, "target_pin": 0},
+                {"source_node": 43, "source_pin": 0, "target_node": 44, "target_pin": 1},
+                {"source_node": 44, "source_pin": 0, "target_node": 45, "target_pin": 0},
+                {"source_node": 41, "source_pin": 0, "target_node": 45, "target_pin": 1},
+                {"source_node": 45, "source_pin": 0, "target_node": 46, "target_pin": 0}
+              ],
+              "input_bar_id": 1,
+              "output_bar_id": 46
+            }
+          ]
+        },
+        {
+          "name": "metric",
+          "num_inputs": 4,
+          "num_outputs": 1,
+          "input_names": [
+            "x",
+            "title",
+            "count",
+            "color"
+          ],
+          "output_names": [
+            "metric"
+          ],
+          "cases": [
+            {
+              "nodes": [
+                {"id": 1, "type": "input_bar", "num_inputs": 0, "num_outputs": 4, "output_names": ["x", "title", "count", "color"]},
+                {"id": 2, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": 88, "output_names": ["value"]},
+                {"id": 3, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": 13, "output_names": ["value"]},
+                {"id": 4, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": [0.67451, 0.74902, 0.831373], "output_names": ["value"]},
+                {"id": 5, "type": "method_call", "num_inputs": 5, "num_outputs": 1, "name": "label", "output_names": ["text"]},
+                {"id": 6, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": 109, "output_names": ["value"]},
+                {"id": 7, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": 32, "output_names": ["value"]},
+                {"id": 8, "type": "method_call", "num_inputs": 5, "num_outputs": 1, "name": "label", "output_names": ["text"]},
+                {"id": 9, "type": "primitive", "num_inputs": 2, "num_outputs": 1, "name": "shape-group", "output_names": ["group"]},
+                {"id": 10, "type": "output_bar", "num_inputs": 1, "num_outputs": 0, "input_names": ["metric"]}
+              ],
+              "wires": [
+                {"source_node": 1, "source_pin": 0, "target_node": 5, "target_pin": 0},
+                {"source_node": 2, "source_pin": 0, "target_node": 5, "target_pin": 1},
+                {"source_node": 1, "source_pin": 1, "target_node": 5, "target_pin": 2},
+                {"source_node": 3, "source_pin": 0, "target_node": 5, "target_pin": 3},
+                {"source_node": 4, "source_pin": 0, "target_node": 5, "target_pin": 4},
+                {"source_node": 1, "source_pin": 0, "target_node": 8, "target_pin": 0},
+                {"source_node": 6, "source_pin": 0, "target_node": 8, "target_pin": 1},
+                {"source_node": 1, "source_pin": 2, "target_node": 8, "target_pin": 2},
+                {"source_node": 7, "source_pin": 0, "target_node": 8, "target_pin": 3},
+                {"source_node": 1, "source_pin": 3, "target_node": 8, "target_pin": 4},
+                {"source_node": 5, "source_pin": 0, "target_node": 9, "target_pin": 0},
+                {"source_node": 8, "source_pin": 0, "target_node": 9, "target_pin": 1},
+                {"source_node": 9, "source_pin": 0, "target_node": 10, "target_pin": 0}
+              ],
+              "input_bar_id": 1,
+              "output_bar_id": 10
+            }
+          ]
+        },
+        {
+          "name": "chart",
+          "num_inputs": 2,
+          "num_outputs": 1,
+          "input_names": [
+            "rides",
+            "peak"
+          ],
+          "output_names": [
+            "chart"
+          ],
+          "cases": [
+            {
+              "nodes": [
+                {"id": 1, "type": "input_bar", "num_inputs": 0, "num_outputs": 2, "output_names": ["rides", "peak"]},
+                {"id": 2, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": 36, "output_names": ["value"]},
+                {"id": 3, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": 404, "output_names": ["value"]},
+                {"id": 4, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": 688, "output_names": ["value"]},
+                {"id": 5, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": 1, "output_names": ["value"]},
+                {"id": 6, "type": "primitive", "num_inputs": 4, "num_outputs": 1, "name": "shape-rect", "output_names": ["result"]},
+                {"id": 7, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": [0.196078, 0.270588, 0.360784], "output_names": ["value"]},
+                {"id": 8, "type": "primitive", "num_inputs": 2, "num_outputs": 1, "name": "shape-set-fill", "output_names": ["shape"]},
+                {"id": 9, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": [51, 151, 251, 351, 451, 551, 651], "output_names": ["left"]},
+                {"id": 10, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], "output_names": ["value"]},
+                {"id": 11, "type": "method_call", "num_inputs": 4, "num_outputs": 1, "name": "day", "annotation": "listMap", "output_names": ["days"]},
+                {"id": 12, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": "overlay", "output_names": ["value"]},
+                {"id": 13, "type": "primitive", "num_inputs": 1, "num_outputs": 1, "name": "method-ref", "output_names": ["method"]},
+                {"id": 14, "type": "primitive", "num_inputs": 3, "num_outputs": 1, "name": "reduce", "output_names": ["result"]},
+                {"id": 15, "type": "output_bar", "num_inputs": 1, "num_outputs": 0, "input_names": ["chart"]}
+              ],
+              "wires": [
+                {"source_node": 2, "source_pin": 0, "target_node": 6, "target_pin": 0},
+                {"source_node": 3, "source_pin": 0, "target_node": 6, "target_pin": 1},
+                {"source_node": 4, "source_pin": 0, "target_node": 6, "target_pin": 2},
+                {"source_node": 5, "source_pin": 0, "target_node": 6, "target_pin": 3},
+                {"source_node": 6, "source_pin": 0, "target_node": 8, "target_pin": 0},
+                {"source_node": 7, "source_pin": 0, "target_node": 8, "target_pin": 1},
+                {"source_node": 9, "source_pin": 0, "target_node": 11, "target_pin": 0},
+                {"source_node": 10, "source_pin": 0, "target_node": 11, "target_pin": 1},
+                {"source_node": 1, "source_pin": 0, "target_node": 11, "target_pin": 2},
+                {"source_node": 1, "source_pin": 1, "target_node": 11, "target_pin": 3},
+                {"source_node": 12, "source_pin": 0, "target_node": 13, "target_pin": 0},
+                {"source_node": 11, "source_pin": 0, "target_node": 14, "target_pin": 0},
+                {"source_node": 8, "source_pin": 0, "target_node": 14, "target_pin": 1},
+                {"source_node": 13, "source_pin": 0, "target_node": 14, "target_pin": 2},
+                {"source_node": 14, "source_pin": 0, "target_node": 15, "target_pin": 0}
+              ],
+              "input_bar_id": 1,
+              "output_bar_id": 15
+            }
+          ]
+        },
+        {
+          "name": "day",
+          "num_inputs": 4,
+          "num_outputs": 1,
+          "input_names": [
+            "x",
+            "weekday",
+            "count",
+            "peak"
+          ],
+          "output_names": [
+            "column"
+          ],
+          "cases": [
+            {
+              "nodes": [
+                {"id": 1, "type": "input_bar", "num_inputs": 0, "num_outputs": 4, "output_names": ["x", "weekday", "count", "peak"]},
+                {"id": 2, "type": "primitive", "num_inputs": 2, "num_outputs": 1, "name": "=", "output_names": ["result"]},
+                {"id": 3, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": [1.0, 0.721569, 0.337255], "output_names": ["value"]},
+                {"id": 4, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": [0.290196, 0.870588, 0.819608], "output_names": ["value"]},
+                {"id": 5, "type": "primitive", "num_inputs": 3, "num_outputs": 1, "name": "if-else", "output_names": ["color"]},
+                {"id": 6, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": 1, "output_names": ["value"]},
+                {"id": 7, "type": "primitive", "num_inputs": 2, "num_outputs": 1, "name": "max", "output_names": ["result"]},
+                {"id": 8, "type": "primitive", "num_inputs": 2, "num_outputs": 1, "name": "/", "output_names": ["result"]},
+                {"id": 9, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": 176, "output_names": ["value"]},
+                {"id": 10, "type": "primitive", "num_inputs": 2, "num_outputs": 1, "name": "*", "output_names": ["result"]},
+                {"id": 11, "type": "primitive", "num_inputs": 1, "num_outputs": 1, "name": "round", "output_names": ["result"]},
+                {"id": 12, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": 396, "output_names": ["value"]},
+                {"id": 13, "type": "primitive", "num_inputs": 2, "num_outputs": 1, "name": "-", "output_names": ["top"]},
+                {"id": 14, "type": "method_call", "num_inputs": 4, "num_outputs": 1, "name": "bar", "output_names": ["bar"]},
+                {"id": 15, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": 11, "output_names": ["value"]},
+                {"id": 16, "type": "primitive", "num_inputs": 2, "num_outputs": 1, "name": "+", "output_names": ["result"]},
+                {"id": 17, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": 416, "output_names": ["value"]},
+                {"id": 18, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": 15, "output_names": ["value"]},
+                {"id": 19, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": [0.67451, 0.74902, 0.831373], "output_names": ["value"]},
+                {"id": 20, "type": "method_call", "num_inputs": 5, "num_outputs": 1, "name": "label", "output_names": ["text"]},
+                {"id": 21, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": 30, "output_names": ["value"]},
+                {"id": 22, "type": "primitive", "num_inputs": 2, "num_outputs": 1, "name": "-", "output_names": ["result"]},
+                {"id": 23, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": 16, "output_names": ["value"]},
+                {"id": 24, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": [0.952941, 0.972549, 1.0], "output_names": ["value"]},
+                {"id": 25, "type": "method_call", "num_inputs": 5, "num_outputs": 1, "name": "label", "output_names": ["text"]},
+                {"id": 26, "type": "primitive", "num_inputs": 2, "num_outputs": 1, "name": "shape-group", "output_names": ["group"]},
+                {"id": 27, "type": "primitive", "num_inputs": 2, "num_outputs": 1, "name": "shape-group", "output_names": ["group"]},
+                {"id": 28, "type": "output_bar", "num_inputs": 1, "num_outputs": 0, "input_names": ["column"]}
+              ],
+              "wires": [
+                {"source_node": 1, "source_pin": 2, "target_node": 2, "target_pin": 0},
+                {"source_node": 1, "source_pin": 3, "target_node": 2, "target_pin": 1},
+                {"source_node": 2, "source_pin": 0, "target_node": 5, "target_pin": 0},
+                {"source_node": 3, "source_pin": 0, "target_node": 5, "target_pin": 1},
+                {"source_node": 4, "source_pin": 0, "target_node": 5, "target_pin": 2},
+                {"source_node": 1, "source_pin": 3, "target_node": 7, "target_pin": 0},
+                {"source_node": 6, "source_pin": 0, "target_node": 7, "target_pin": 1},
+                {"source_node": 1, "source_pin": 2, "target_node": 8, "target_pin": 0},
+                {"source_node": 7, "source_pin": 0, "target_node": 8, "target_pin": 1},
+                {"source_node": 9, "source_pin": 0, "target_node": 10, "target_pin": 0},
+                {"source_node": 8, "source_pin": 0, "target_node": 10, "target_pin": 1},
+                {"source_node": 10, "source_pin": 0, "target_node": 11, "target_pin": 0},
+                {"source_node": 12, "source_pin": 0, "target_node": 13, "target_pin": 0},
+                {"source_node": 11, "source_pin": 0, "target_node": 13, "target_pin": 1},
+                {"source_node": 1, "source_pin": 0, "target_node": 14, "target_pin": 0},
+                {"source_node": 13, "source_pin": 0, "target_node": 14, "target_pin": 1},
+                {"source_node": 11, "source_pin": 0, "target_node": 14, "target_pin": 2},
+                {"source_node": 5, "source_pin": 0, "target_node": 14, "target_pin": 3},
+                {"source_node": 1, "source_pin": 0, "target_node": 16, "target_pin": 0},
+                {"source_node": 15, "source_pin": 0, "target_node": 16, "target_pin": 1},
+                {"source_node": 16, "source_pin": 0, "target_node": 20, "target_pin": 0},
+                {"source_node": 17, "source_pin": 0, "target_node": 20, "target_pin": 1},
+                {"source_node": 1, "source_pin": 1, "target_node": 20, "target_pin": 2},
+                {"source_node": 18, "source_pin": 0, "target_node": 20, "target_pin": 3},
+                {"source_node": 19, "source_pin": 0, "target_node": 20, "target_pin": 4},
+                {"source_node": 13, "source_pin": 0, "target_node": 22, "target_pin": 0},
+                {"source_node": 21, "source_pin": 0, "target_node": 22, "target_pin": 1},
+                {"source_node": 16, "source_pin": 0, "target_node": 25, "target_pin": 0},
+                {"source_node": 22, "source_pin": 0, "target_node": 25, "target_pin": 1},
+                {"source_node": 1, "source_pin": 2, "target_node": 25, "target_pin": 2},
+                {"source_node": 23, "source_pin": 0, "target_node": 25, "target_pin": 3},
+                {"source_node": 24, "source_pin": 0, "target_node": 25, "target_pin": 4},
+                {"source_node": 14, "source_pin": 0, "target_node": 26, "target_pin": 0},
+                {"source_node": 20, "source_pin": 0, "target_node": 26, "target_pin": 1},
+                {"source_node": 26, "source_pin": 0, "target_node": 27, "target_pin": 0},
+                {"source_node": 25, "source_pin": 0, "target_node": 27, "target_pin": 1},
+                {"source_node": 27, "source_pin": 0, "target_node": 28, "target_pin": 0}
+              ],
+              "input_bar_id": 1,
+              "output_bar_id": 28
+            }
+          ]
+        },
+        {
+          "name": "bar",
+          "num_inputs": 4,
+          "num_outputs": 1,
+          "input_names": [
+            "x",
+            "y",
+            "height",
+            "color"
+          ],
+          "output_names": [
+            "bar"
+          ],
+          "cases": [
+            {
+              "nodes": [
+                {"id": 1, "type": "input_bar", "num_inputs": 0, "num_outputs": 4, "output_names": ["x", "y", "height", "color"]},
+                {"id": 2, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": 58, "output_names": ["value"]},
+                {"id": 3, "type": "primitive", "num_inputs": 4, "num_outputs": 1, "name": "shape-rect", "output_names": ["result"]},
+                {"id": 4, "type": "primitive", "num_inputs": 2, "num_outputs": 1, "name": "shape-set-fill", "output_names": ["shape"]},
+                {"id": 5, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": 2, "output_names": ["value"]},
+                {"id": 6, "type": "primitive", "num_inputs": 2, "num_outputs": 1, "name": "/", "output_names": ["result"]},
+                {"id": 7, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": 6, "output_names": ["value"]},
+                {"id": 8, "type": "primitive", "num_inputs": 2, "num_outputs": 1, "name": "min", "output_names": ["result"]},
+                {"id": 9, "type": "primitive", "num_inputs": 2, "num_outputs": 1, "name": "shape-set-corner-radius", "output_names": ["result"]},
+                {"id": 10, "type": "output_bar", "num_inputs": 1, "num_outputs": 0, "input_names": ["bar"]}
+              ],
+              "wires": [
+                {"source_node": 1, "source_pin": 0, "target_node": 3, "target_pin": 0},
+                {"source_node": 1, "source_pin": 1, "target_node": 3, "target_pin": 1},
+                {"source_node": 2, "source_pin": 0, "target_node": 3, "target_pin": 2},
+                {"source_node": 1, "source_pin": 2, "target_node": 3, "target_pin": 3},
+                {"source_node": 3, "source_pin": 0, "target_node": 4, "target_pin": 0},
+                {"source_node": 1, "source_pin": 3, "target_node": 4, "target_pin": 1},
+                {"source_node": 1, "source_pin": 2, "target_node": 6, "target_pin": 0},
+                {"source_node": 5, "source_pin": 0, "target_node": 6, "target_pin": 1},
+                {"source_node": 7, "source_pin": 0, "target_node": 8, "target_pin": 0},
+                {"source_node": 6, "source_pin": 0, "target_node": 8, "target_pin": 1},
+                {"source_node": 4, "source_pin": 0, "target_node": 9, "target_pin": 0},
+                {"source_node": 8, "source_pin": 0, "target_node": 9, "target_pin": 1},
+                {"source_node": 9, "source_pin": 0, "target_node": 10, "target_pin": 0}
+              ],
+              "input_bar_id": 1,
+              "output_bar_id": 10
+            }
+          ]
+        },
+        {
+          "name": "label",
+          "num_inputs": 5,
+          "num_outputs": 1,
+          "input_names": [
+            "x",
+            "y",
+            "value",
+            "size",
+            "color"
+          ],
+          "output_names": [
+            "label"
+          ],
+          "cases": [
+            {
+              "nodes": [
+                {"id": 1, "type": "input_bar", "num_inputs": 0, "num_outputs": 5, "output_names": ["x", "y", "value", "size", "color"]},
+                {"id": 2, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": 10, "output_names": ["value"]},
+                {"id": 3, "type": "primitive", "num_inputs": 2, "num_outputs": 1, "name": "+", "output_names": ["result"]},
+                {"id": 4, "type": "primitive", "num_inputs": 1, "num_outputs": 1, "name": "to-string", "output_names": ["result"]},
+                {"id": 5, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": 320, "output_names": ["value"]},
+                {"id": 6, "type": "primitive", "num_inputs": 5, "num_outputs": 1, "name": "shape-text", "output_names": ["result"]},
+                {"id": 7, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": "HelveticaNeue-Bold", "output_names": ["value"]},
+                {"id": 8, "type": "primitive", "num_inputs": 3, "num_outputs": 1, "name": "shape-set-font", "output_names": ["result"]},
+                {"id": 9, "type": "primitive", "num_inputs": 2, "num_outputs": 1, "name": "shape-set-fill", "output_names": ["shape"]},
+                {"id": 10, "type": "output_bar", "num_inputs": 1, "num_outputs": 0, "input_names": ["label"]}
+              ],
+              "wires": [
+                {"source_node": 1, "source_pin": 3, "target_node": 3, "target_pin": 0},
+                {"source_node": 2, "source_pin": 0, "target_node": 3, "target_pin": 1},
+                {"source_node": 1, "source_pin": 2, "target_node": 4, "target_pin": 0},
+                {"source_node": 1, "source_pin": 0, "target_node": 6, "target_pin": 0},
+                {"source_node": 1, "source_pin": 1, "target_node": 6, "target_pin": 1},
+                {"source_node": 5, "source_pin": 0, "target_node": 6, "target_pin": 2},
+                {"source_node": 3, "source_pin": 0, "target_node": 6, "target_pin": 3},
+                {"source_node": 4, "source_pin": 0, "target_node": 6, "target_pin": 4},
+                {"source_node": 6, "source_pin": 0, "target_node": 8, "target_pin": 0},
+                {"source_node": 7, "source_pin": 0, "target_node": 8, "target_pin": 1},
+                {"source_node": 1, "source_pin": 3, "target_node": 8, "target_pin": 2},
+                {"source_node": 8, "source_pin": 0, "target_node": 9, "target_pin": 0},
+                {"source_node": 1, "source_pin": 4, "target_node": 9, "target_pin": 1},
+                {"source_node": 9, "source_pin": 0, "target_node": 10, "target_pin": 0}
+              ],
+              "input_bar_id": 1,
+              "output_bar_id": 10
+            }
+          ]
+        },
+        {
+          "name": "overlay",
+          "num_inputs": 2,
+          "num_outputs": 1,
+          "input_names": [
+            "left",
+            "right"
+          ],
+          "output_names": [
+            "answer"
+          ],
+          "cases": [
+            {
+              "nodes": [
+                {"id": 1, "type": "input_bar", "num_inputs": 0, "num_outputs": 2, "output_names": ["left", "right"]},
+                {"id": 2, "type": "primitive", "num_inputs": 2, "num_outputs": 1, "name": "shape-group", "output_names": ["result"]},
+                {"id": 3, "type": "output_bar", "num_inputs": 1, "num_outputs": 0, "input_names": ["answer"]}
+              ],
+              "wires": [
+                {"source_node": 1, "source_pin": 0, "target_node": 2, "target_pin": 0},
+                {"source_node": 1, "source_pin": 1, "target_node": 2, "target_pin": 1},
+                {"source_node": 2, "source_pin": 0, "target_node": 3, "target_pin": 0}
+              ],
+              "input_bar_id": 1,
+              "output_bar_id": 3
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

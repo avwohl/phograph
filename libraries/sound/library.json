@@ -13,9 +13,9 @@
     },
     {
       "name": "sound-play",
-      "num_inputs": 2,
+      "num_inputs": 1,
       "num_outputs": 1,
-      "description": "Play audio samples. Inputs: sample list, start index. Output: samples played count."
+      "description": "Queue a data buffer for playback. Return the number of bytes that the queue accepts."
     },
     {
       "name": "sound-stop",
@@ -51,7 +51,7 @@
       "name": "tone-sine",
       "num_inputs": 3,
       "num_outputs": 1,
-      "description": "Generate a sine wave tone. Inputs: frequency Hz, duration seconds, sample rate. Output: sample list."
+      "description": "Generate a sine wave from the frequency in Hz, duration in seconds, and sample rate. Return 16-bit PCM data."
     },
     {
       "name": "tone-square",

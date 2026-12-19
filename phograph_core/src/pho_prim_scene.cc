@@ -46,6 +46,18 @@ void register_scene_prims() {
         return PrimResult::success(wrap_shape(std::move(s)));
     });
 
+    r.register_prim("shape-set-font", 3, 1, [](const std::vector<Value>& in) -> PrimResult {
+        auto* shape = unwrap_shape(in[0]);
+        if (!shape || shape->type != ShapeType::Text || !in[1].is_string() ||
+            !in[2].is_numeric() || !(in[2].as_number() > 0 && in[2].as_number() <= 1024)) {
+            return PrimResult::fail_with(Value::error("Expected a text shape, a font name, and a size up to 1024."));
+        }
+        shape->font_name = in[1].as_string()->str();
+        shape->font_size = static_cast<float>(in[2].as_number());
+        shape->invalidate();
+        return PrimResult::success(in[0]);
+    });
+
     // shape-group: a b -> shape (creates group with children)
     r.register_prim("shape-group", 2, 1, [](const std::vector<Value>& in) -> PrimResult {
         auto s = make_ref<Shape>();

@@ -121,11 +121,25 @@ struct InspectorPanelView: View {
             }
 
             // Constant value
-            if let value = node.constantValue {
+            if node.nodeType == "constant" {
                 Divider()
-                LabeledContent("Value") {
-                    Text(value)
-                        .font(.system(.body, design: .monospaced))
+                Text("Value")
+                    .font(.subheadline)
+                TextField("JSON value", text: Binding(get: { node.literal }, set: node.editLiteral), axis: .vertical)
+                    .id(node.id)
+                    .accessibilityIdentifier("inspector.literal")
+                    .font(.system(.body, design: .monospaced))
+                    .textFieldStyle(.roundedBorder)
+                    .autocorrectionDisabled()
+                    .textInputAutocapitalization(.never)
+                if node.invalidLiteral {
+                    Text("Enter a number, a quoted string, a list, true, false, or null.")
+                        .font(.caption)
+                        .foregroundColor(.red)
+                } else {
+                    Text("Use double quotes for text and brackets for lists.")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
                 }
             }
 
@@ -160,7 +174,7 @@ struct InspectorPanelView: View {
             LabeledContent("Name") {
                 TextField("Wire name", text: Binding(
                     get: { wire.name },
-                    set: { wire.name = $0; graph.objectWillChange.send() }
+                    set: { wire.name = $0 }
                 ))
                 .textFieldStyle(.roundedBorder)
                 .frame(maxWidth: 140)

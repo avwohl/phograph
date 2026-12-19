@@ -1,4 +1,5 @@
 #include "../src/pho_bridge.h"
+#include "../src/pho_serial.h"
 #include <cassert>
 #include <cstdio>
 #include <cstring>
@@ -57,6 +58,27 @@ static void test_bridge_basic() {
     printf("OK\n");
 }
 
+static void test_collection_result() {
+    PhoEngineRef engine = pho_engine_create();
+    const char* json = R"({"sections":[{"methods":[{"name":"main","num_outputs":1,"cases":[{
+        "nodes":[{"type":"constant","id":1,"num_outputs":1,"value":["red","green\nblue"]},
+                 {"type":"output_bar","id":2,"num_inputs":1}],
+        "wires":[{"source_node":1,"target_node":2}]
+    }]}]}]})";
+    assert(pho_engine_load_json(engine, json, strlen(json)) == 0);
+    // A failed load must leave the current project available.
+    assert(pho_engine_load_json(engine, "{}", 2) != 0);
+    auto result = pho_engine_call_method(engine, "main", nullptr, 0);
+    pho::JsonValue parsed;
+    std::string error;
+    assert(pho::parse_json(result, parsed, error));
+    auto* outputs = parsed.get("outputs");
+    assert(outputs && outputs->array.size() == 1);
+    assert(outputs->array[0].str.find("\"red\"") != std::string::npos);
+    pho_engine_free_string(result);
+    pho_engine_destroy(engine);
+}
+
 // Test: pixel buffer operations
 static void test_bridge_pixel_buffer() {
     printf("test_bridge_pixel_buffer... ");
@@ -72,6 +94,12 @@ static void test_bridge_pixel_buffer() {
     assert(buf != nullptr);
 
     pho_engine_tick(engine, 1.0 / 60.0);
+
+    const char* json = R"({"name":"empty","sections":[]})";
+    int rc = pho_engine_load_json(engine, json, strlen(json));
+    assert(rc == 0);
+    buf = pho_engine_pixel_buffer(engine, &w, &h);
+    assert(buf == nullptr && w == 0 && h == 0);
 
     pho_engine_destroy(engine);
 
@@ -99,6 +127,7 @@ int main() {
     printf("=== Phograph Phase 4 Bridge Tests ===\n");
 
     test_bridge_basic();
+    test_collection_result();
     test_bridge_pixel_buffer();
     test_bridge_errors();
 

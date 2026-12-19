@@ -1,5 +1,6 @@
 import Foundation
 import Combine
+import CoreGraphics
 
 /// Observable graph model for SwiftUI binding.
 /// Represents a single case's graph for display in the canvas.
@@ -15,24 +16,41 @@ class GraphModel: ObservableObject {
     @Published var panOffset: CGPoint = .zero
     @Published var zoomScale: CGFloat = 1.0
 
+    var onEdit: (() -> Void)?
+    private(set) var hasEdits = false
+
+    fileprivate func didEdit() {
+        hasEdits = true
+        onEdit?()
+        objectWillChange.send()
+    }
+
     func addNode(_ node: GraphNodeModel) {
+        node.engineNodeId = (nodes.map(\.engineNodeId).max() ?? 0) + 1
+        node.graph = self
         nodes.append(node)
+        didEdit()
     }
 
     func removeNode(id: UUID) {
+        guard let node = nodes.first(where: { $0.id == id }), !node.isBar else { return }
         let removedWireIds = Set(wires.filter { $0.sourceNodeId == id || $0.destNodeId == id }.map(\.id))
         selectedWireIds.subtract(removedWireIds)
         nodes.removeAll { $0.id == id }
         wires.removeAll { $0.sourceNodeId == id || $0.destNodeId == id }
+        didEdit()
     }
 
     func addWire(_ wire: GraphWireModel) {
+        wire.graph = self
         wires.append(wire)
+        didEdit()
     }
 
     func removeWire(id: UUID) {
         wires.removeAll { $0.id == id }
         selectedWireIds.remove(id)
+        didEdit()
     }
 
     func selectNode(id: UUID, exclusive: Bool = true) {
@@ -60,7 +78,7 @@ class GraphModel: ObservableObject {
 
     /// Find a wire connected to a specific input pin
     func wireToInput(nodeId: UUID, pinIndex: Int) -> GraphWireModel? {
-        wires.first { $0.destNodeId == nodeId && $0.destPin == pinIndex }
+        wires.first { !$0.isExecution && $0.destNodeId == nodeId && $0.destPin == pinIndex }
     }
 
     /// Reconnect a dangling wire to a destination pin
@@ -69,7 +87,7 @@ class GraphModel: ObservableObject {
         wire.destNodeId = destNodeId
         wire.destPin = destPin
         wire.danglingEndpoint = nil
-        objectWillChange.send()
+        didEdit()
     }
 
     /// Disconnect a wire's destination, making it dangling
@@ -78,7 +96,7 @@ class GraphModel: ObservableObject {
         wire.destNodeId = nil
         wire.destPin = nil
         wire.danglingEndpoint = endpoint
-        objectWillChange.send()
+        didEdit()
     }
 
     /// Find the nearest input pin to a graph point within a threshold
@@ -127,6 +145,51 @@ class GraphModel: ObservableObject {
         return nil
     }
 
+    /// The engine uses integer IDs. SwiftUI uses UUIDs for selection and wire endpoints.
+    func jsonObject(original: [String: Any]) throws -> [String: Any] {
+        var result = original
+        let ids = Dictionary(uniqueKeysWithValues: nodes.map { ($0.id, Int($0.engineNodeId)) })
+        result["nodes"] = try nodes.map { try $0.jsonObject() }
+
+        var connected: [[String: Any]] = []
+        var loose: [[String: Any]] = []
+        for wire in wires {
+            guard let source = ids[wire.sourceNodeId] else { throw CocoaError(.fileWriteUnknown) }
+            var raw = wire.source
+            raw["source_node"] = source
+            raw["source_pin"] = wire.sourcePin
+            if !wire.name.isEmpty || raw["name"] != nil { raw["name"] = wire.name }
+            if wire.isExecution { raw["is_execution"] = true }
+            if let id = wire.destNodeId, let target = ids[id], let pin = wire.destPin {
+                raw["target_node"] = target
+                raw["target_pin"] = pin
+                raw.removeValue(forKey: "endpoint")
+                connected.append(raw)
+            } else if let point = wire.danglingEndpoint {
+                raw.removeValue(forKey: "target_node")
+                raw.removeValue(forKey: "target_pin")
+                raw["endpoint"] = [point.x, point.y]
+                loose.append(raw)
+            } else {
+                throw CocoaError(.fileWriteUnknown)
+            }
+        }
+        result["wires"] = connected
+        result["dangling_wires"] = loose.isEmpty ? nil : loose
+        return result
+    }
+
+    /// Examples use both JSON literals and typed constants.
+    static func constantText(_ raw: Any?) -> String? {
+        guard let raw = raw else { return nil }
+        let value = (raw as? [String: Any])?["value"] ?? raw
+        if let text = value as? String { return text }
+        guard let data = try? JSONSerialization.data(withJSONObject: value, options: [.fragmentsAllowed]) else {
+            return nil
+        }
+        return String(decoding: data, as: UTF8.self)
+    }
+
     /// Build a GraphModel from raw JSON case data
     static func fromCaseJSON(_ caseDict: [String: Any], methodName: String, caseIndex: Int) -> GraphModel {
         let graph = GraphModel()
@@ -146,12 +209,14 @@ class GraphModel: ObservableObject {
         // Auto-layout: arrange nodes in columns by topological depth
         // First pass: collect nodes and compute depth
         struct RawNode {
+            var source: [String: Any]
             var nodeId: Int
             var name: String
             var nodeType: String
             var numInputs: Int
             var numOutputs: Int
             var constantValue: String?
+            var annotation: GraphNodeModel.NodeAnnotation
             var libraryName: String?
             var inputNames: [String]?
             var outputNames: [String]?
@@ -165,37 +230,27 @@ class GraphModel: ObservableObject {
             let numIn = nodeDict["num_inputs"] as? Int ?? 0
             let numOut = nodeDict["num_outputs"] as? Int ?? 0
 
-            var constVal: String? = nil
-            if typeStr == "constant", let valDict = nodeDict["value"] as? [String: Any] {
-                if let v = valDict["value"] {
-                    constVal = "\(v)"
-                }
-            }
+            let constVal = typeStr == "constant" ? constantText(nodeDict["value"]) : nil
+            let annotation = nodeDict["annotation"] as? String ?? nodeDict["control"] as? String ?? "none"
+            let handlesErrors = nodeDict["has_try"] as? Bool ?? false
 
             let libName = nodeDict["library"] as? String
             let inNames = nodeDict["input_names"] as? [String]
             let outNames = nodeDict["output_names"] as? [String]
 
             rawNodes.append(RawNode(
+                source: nodeDict,
                 nodeId: nodeId, name: name, nodeType: typeStr,
                 numInputs: numIn, numOutputs: numOut, constantValue: constVal,
+                annotation: handlesErrors ? .handleError : GraphNodeModel.NodeAnnotation(json: annotation),
                 libraryName: libName, inputNames: inNames, outputNames: outNames
             ))
         }
 
         // Parse wires for topological sorting
-        var wiresRaw: [(src: Int, srcPin: Int, dst: Int, dstPin: Int, name: String, isExec: Bool)] = []
-        if let wiresArray = caseDict["wires"] as? [[String: Any]] {
-            for w in wiresArray {
-                let srcNode = w["source_node"] as? Int ?? 0
-                let srcPin = w["source_pin"] as? Int ?? 0
-                let dstNode = w["target_node"] as? Int ?? 0
-                let dstPin = w["target_pin"] as? Int ?? 0
-                let wireName = w["name"] as? String ?? ""
-                let isExec = w["is_execution"] as? Bool ?? false
-                wiresRaw.append((srcNode, srcPin, dstNode, dstPin, wireName, isExec))
-            }
-        }
+        let connected = caseDict["wires"] as? [[String: Any]] ?? []
+        let loose = caseDict["dangling_wires"] as? [[String: Any]] ?? []
+        let wiresRaw = connected.map { (src: $0["source_node"] as? Int ?? 0, dst: $0["target_node"] as? Int ?? 0) }
 
         // Compute topological depth for layout (top-to-bottom)
         // Input bar is always row 0; everything else starts at row 1+
@@ -239,7 +294,7 @@ class GraphModel: ObservableObject {
         }
 
         let rowSpacing: CGFloat = 120
-        let colSpacing: CGFloat = 170
+        let colSpacing: CGFloat = 215
         let startX: CGFloat = 40
         let startY: CGFloat = 40
         let maxColumns = 4
@@ -299,6 +354,11 @@ class GraphModel: ObservableObject {
                 }
 
                 let node = GraphNodeModel(x: x, y: y, label: displayName, nodeType: displayType)
+                node.source = rn.source
+                if let position = rn.source["position"] as? [Double], position.count == 2 {
+                    node.x = position[0]
+                    node.y = position[1]
+                }
                 node.engineNodeId = UInt32(rn.nodeId)
 
                 for i in 0..<rn.numInputs {
@@ -311,30 +371,38 @@ class GraphModel: ObservableObject {
                 }
                 node.constantValue = rn.constantValue
                 node.libraryName = rn.libraryName
-                if let annStr = nodesArray.first(where: { ($0["id"] as? Int) == rn.nodeId })?["annotation"] as? String,
-                   let ann = GraphNodeModel.NodeAnnotation(rawValue: annStr) {
-                    node.annotation = ann
-                }
+                node.annotation = rn.annotation
                 node.height = node.computeHeight()
                 // Widen for long labels, but cap to avoid overly wide nodes
                 let labelWidth = CGFloat(displayName.count) * 9.5 + 40
                 node.width = min(max(node.width, labelWidth), 200)
 
                 nodeIdToUUID[rn.nodeId] = node.id
+                node.graph = graph
                 graph.nodes.append(node)
             }
         }
 
+        // Layout changes the drawing order. Preserve file order for independent operations.
+        var order: [UInt32: Int] = [:]
+        for (index, raw) in rawNodes.enumerated() { order[UInt32(raw.nodeId)] = index }
+        graph.nodes.sort { order[$0.engineNodeId, default: 0] < order[$1.engineNodeId, default: 0] }
+
         // Create wires
-        for w in wiresRaw {
-            guard let srcUUID = nodeIdToUUID[w.src],
-                  let dstUUID = nodeIdToUUID[w.dst] else { continue }
+        for w in connected + loose {
+            guard let src = w["source_node"] as? Int, let srcUUID = nodeIdToUUID[src] else { continue }
+            let dstUUID = (w["target_node"] as? Int).flatMap { nodeIdToUUID[$0] }
             let wire = GraphWireModel(
-                sourceNodeId: srcUUID, sourcePin: w.srcPin,
-                destNodeId: dstUUID, destPin: w.dstPin
+                sourceNodeId: srcUUID, sourcePin: w["source_pin"] as? Int ?? 0,
+                destNodeId: dstUUID, destPin: dstUUID == nil ? nil : (w["target_pin"] as? Int ?? 0)
             )
-            wire.name = w.name
-            wire.isExecution = w.isExec
+            wire.source = w
+            wire.name = w["name"] as? String ?? ""
+            wire.isExecution = w["is_execution"] as? Bool ?? false
+            if let point = w["endpoint"] as? [Double], point.count == 2 {
+                wire.danglingEndpoint = CGPoint(x: point[0], y: point[1])
+            }
+            wire.graph = graph
             graph.wires.append(wire)
         }
 
@@ -344,8 +412,11 @@ class GraphModel: ObservableObject {
 
 class GraphNodeModel: ObservableObject, Identifiable {
     let id = UUID()
-    @Published var x: CGFloat
-    @Published var y: CGFloat
+    weak var graph: GraphModel?
+    var source: [String: Any] = [:]
+    var isBar: Bool { nodeType == "input_bar" || nodeType == "output_bar" }
+    @Published var x: CGFloat { didSet { graph?.didEdit() } }
+    @Published var y: CGFloat { didSet { graph?.didEdit() } }
     @Published var width: CGFloat = 160
     @Published var height: CGFloat = 80
     @Published var label: String
@@ -355,6 +426,68 @@ class GraphNodeModel: ObservableObject, Identifiable {
 
     /// Value for constant nodes
     @Published var constantValue: String?
+
+    private(set) var editedLiteral: String?
+
+    var literal: String {
+        if let editedLiteral { return editedLiteral }
+        guard let raw = source["value"] else { return constantValue ?? "0" }
+        let value = (raw as? [String: Any])?["value"] ?? raw
+        guard let data = try? JSONSerialization.data(withJSONObject: value, options: [.fragmentsAllowed, .withoutEscapingSlashes]) else { return "" }
+        return String(decoding: data, as: UTF8.self)
+    }
+
+    private var parsedLiteral: Any? {
+        guard let value = try? JSONSerialization.jsonObject(with: Data(literal.utf8), options: [.fragmentsAllowed]) else { return nil }
+        func supported(_ item: Any) -> Bool {
+            if let list = item as? [Any] { return list.allSatisfy(supported) }
+            return !(item is [String: Any])
+        }
+        return supported(value) ? value : nil
+    }
+
+    var invalidLiteral: Bool { editedLiteral != nil && parsedLiteral == nil }
+
+    func editLiteral(_ text: String) {
+        editedLiteral = text
+        label = GraphModel.constantText(parsedLiteral) ?? text
+        constantValue = label
+        graph?.didEdit()
+    }
+
+    fileprivate func jsonObject() throws -> [String: Any] {
+        var raw = source
+        raw["id"] = Int(engineNodeId)
+        raw["position"] = [x, y]
+        if source.isEmpty {
+            raw["type"] = nodeType == "instance" ? "instance_generator" : nodeType
+            raw["num_inputs"] = inputPins.count
+            raw["num_outputs"] = outputPins.count
+            if nodeType != "constant" {
+                let prefix = ["instance_generator": "new ", "instance": "new ", "get": "get ", "set": "set "][nodeType]
+                raw["name"] = String(label.dropFirst(prefix?.count ?? 0))
+            }
+            if let libraryName { raw["library"] = libraryName }
+        }
+        if nodeType == "constant", editedLiteral != nil || source["value"] == nil {
+            guard let value = parsedLiteral else {
+                throw ProjectModel.LoadError.invalidJSON("Check the value of constant \(engineNodeId) in \(graph?.methodName ?? "the graph").")
+            }
+            if var wrapper = raw["value"] as? [String: Any] {
+                wrapper["value"] = value
+                if let number = value as? NSNumber {
+                    if CFGetTypeID(number) == CFBooleanGetTypeID() { wrapper["type"] = "boolean" }
+                    else { wrapper["type"] = number.doubleValue.rounded() == number.doubleValue ? "integer" : "real" }
+                } else if value is String { wrapper["type"] = "string" }
+                else if value is [Any] { wrapper["type"] = "list" }
+                else { wrapper["type"] = "null" }
+                raw["value"] = wrapper
+            } else {
+                raw["value"] = value
+            }
+        }
+        return raw
+    }
 
     /// Trace value (shown during debugging)
     @Published var traceValues: [String] = []
@@ -370,10 +503,17 @@ class GraphNodeModel: ObservableObject, Identifiable {
 
     enum NodeAnnotation: String {
         case none
-        case loop, listMap, partition, inject
+        case loop, listMap, partition, inject, handleError
         case nextCaseOnFailure, nextCaseOnSuccess
         case continueOnFailure, terminateOnSuccess, terminateOnFailure
         case finishOnSuccess, finishOnFailure, failOnSuccess, failOnFailure
+
+        init(json: String) {
+            // Control names use hyphens. The original badges use camel case.
+            let parts = json.split(separator: "-")
+            let name = String(parts.first ?? "") + parts.dropFirst().map { $0.capitalized }.joined()
+            self = Self(rawValue: name) ?? .none
+        }
     }
 
     init(x: CGFloat, y: CGFloat, label: String, nodeType: String = "primitive") {
@@ -418,7 +558,9 @@ class GraphWireModel: ObservableObject, Identifiable {
     let sourcePin: Int
     @Published var destNodeId: UUID?
     @Published var destPin: Int?
-    @Published var name: String = ""
+    weak var graph: GraphModel?
+    fileprivate var source: [String: Any] = [:]
+    @Published var name: String = "" { didSet { graph?.didEdit() } }
     @Published var danglingEndpoint: CGPoint?
     /// Phase 11: execution ordering wire (rendered as dashed gray)
     var isExecution: Bool = false

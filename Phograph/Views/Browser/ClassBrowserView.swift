@@ -183,10 +183,10 @@ struct ClassBrowserView: View {
         }
         .contentShape(Rectangle())
         .onTapGesture {
-            viewModel.selectMethod(name: method.name, caseIndex: 0)
+            viewModel.selectMethod(method)
         }
         .listRowBackground(
-            viewModel.selectedMethodName == method.name
+            viewModel.currentMethod === method
                 ? Color.blue.opacity(0.2)
                 : Color.clear
         )

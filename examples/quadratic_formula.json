@@ -7,7 +7,7 @@
         {
           "name": "main",
           "num_inputs": 0,
-          "num_outputs": 1,
+          "num_outputs": 2,
           "cases": [
             {
               "nodes": [
@@ -125,18 +125,135 @@
                 {
                   "id": 10,
                   "type": "primitive",
-                  "name": "log",
+                  "name": "sqrt",
                   "num_inputs": 1,
-                  "num_outputs": 0,
+                  "num_outputs": 1,
                   "input_names": [
-                    "value"
+                    "discriminant"
+                  ],
+                  "output_names": [
+                    "square root"
                   ]
                 },
                 {
                   "id": 11,
-                  "type": "output_bar",
+                  "type": "constant",
                   "num_inputs": 0,
-                  "num_outputs": 0
+                  "num_outputs": 1,
+                  "value": {
+                    "type": "integer",
+                    "value": 0
+                  },
+                  "output_names": [
+                    "zero"
+                  ]
+                },
+                {
+                  "id": 12,
+                  "type": "primitive",
+                  "name": "-",
+                  "num_inputs": 2,
+                  "num_outputs": 1,
+                  "input_names": [
+                    "zero",
+                    "b"
+                  ],
+                  "output_names": [
+                    "-b"
+                  ]
+                },
+                {
+                  "id": 13,
+                  "type": "constant",
+                  "num_inputs": 0,
+                  "num_outputs": 1,
+                  "value": {
+                    "type": "integer",
+                    "value": 2
+                  },
+                  "output_names": [
+                    "two"
+                  ]
+                },
+                {
+                  "id": 14,
+                  "type": "primitive",
+                  "name": "*",
+                  "num_inputs": 2,
+                  "num_outputs": 1,
+                  "input_names": [
+                    "two",
+                    "a"
+                  ],
+                  "output_names": [
+                    "2a"
+                  ]
+                },
+                {
+                  "id": 15,
+                  "type": "primitive",
+                  "name": "+",
+                  "num_inputs": 2,
+                  "num_outputs": 1,
+                  "input_names": [
+                    "-b",
+                    "square root"
+                  ],
+                  "output_names": [
+                    "numerator"
+                  ]
+                },
+                {
+                  "id": 16,
+                  "type": "primitive",
+                  "name": "-",
+                  "num_inputs": 2,
+                  "num_outputs": 1,
+                  "input_names": [
+                    "-b",
+                    "square root"
+                  ],
+                  "output_names": [
+                    "numerator"
+                  ]
+                },
+                {
+                  "id": 17,
+                  "type": "primitive",
+                  "name": "/",
+                  "num_inputs": 2,
+                  "num_outputs": 1,
+                  "input_names": [
+                    "numerator",
+                    "2a"
+                  ],
+                  "output_names": [
+                    "x1"
+                  ]
+                },
+                {
+                  "id": 18,
+                  "type": "primitive",
+                  "name": "/",
+                  "num_inputs": 2,
+                  "num_outputs": 1,
+                  "input_names": [
+                    "numerator",
+                    "2a"
+                  ],
+                  "output_names": [
+                    "x2"
+                  ]
+                },
+                {
+                  "id": 19,
+                  "type": "output_bar",
+                  "num_inputs": 2,
+                  "num_outputs": 0,
+                  "input_names": [
+                    "x1",
+                    "x2"
+                  ]
                 }
               ],
               "wires": [
@@ -198,10 +315,102 @@
                   "target_node": 10,
                   "target_pin": 0,
                   "name": "b²-4ac"
+                },
+                {
+                  "source_node": 11,
+                  "source_pin": 0,
+                  "target_node": 12,
+                  "target_pin": 0
+                },
+                {
+                  "source_node": 3,
+                  "source_pin": 0,
+                  "target_node": 12,
+                  "target_pin": 1,
+                  "name": "b"
+                },
+                {
+                  "source_node": 13,
+                  "source_pin": 0,
+                  "target_node": 14,
+                  "target_pin": 0
+                },
+                {
+                  "source_node": 2,
+                  "source_pin": 0,
+                  "target_node": 14,
+                  "target_pin": 1,
+                  "name": "a"
+                },
+                {
+                  "source_node": 12,
+                  "source_pin": 0,
+                  "target_node": 15,
+                  "target_pin": 0,
+                  "name": "-b"
+                },
+                {
+                  "source_node": 10,
+                  "source_pin": 0,
+                  "target_node": 15,
+                  "target_pin": 1
+                },
+                {
+                  "source_node": 12,
+                  "source_pin": 0,
+                  "target_node": 16,
+                  "target_pin": 0,
+                  "name": "-b"
+                },
+                {
+                  "source_node": 10,
+                  "source_pin": 0,
+                  "target_node": 16,
+                  "target_pin": 1
+                },
+                {
+                  "source_node": 15,
+                  "source_pin": 0,
+                  "target_node": 17,
+                  "target_pin": 0
+                },
+                {
+                  "source_node": 14,
+                  "source_pin": 0,
+                  "target_node": 17,
+                  "target_pin": 1,
+                  "name": "2a"
+                },
+                {
+                  "source_node": 16,
+                  "source_pin": 0,
+                  "target_node": 18,
+                  "target_pin": 0
+                },
+                {
+                  "source_node": 14,
+                  "source_pin": 0,
+                  "target_node": 18,
+                  "target_pin": 1,
+                  "name": "2a"
+                },
+                {
+                  "source_node": 17,
+                  "source_pin": 0,
+                  "target_node": 19,
+                  "target_pin": 0,
+                  "name": "x1"
+                },
+                {
+                  "source_node": 18,
+                  "source_pin": 0,
+                  "target_node": 19,
+                  "target_pin": 1,
+                  "name": "x2"
                 }
               ],
               "input_bar_id": 1,
-              "output_bar_id": 11
+              "output_bar_id": 19
             }
           ]
         }

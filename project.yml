@@ -1,21 +1,30 @@
 name: Phograph
 options:
-  bundleIdPrefix: com.phograph
+  bundleIdPrefix: com.awohl
   deploymentTarget:
-    macOS: "13.0"
+    iOS: "16.0"
   createIntermediateGroups: true
+
+attributes:
+  LastUpgradeCheck: "2630"
 
 settings:
   base:
+    DEAD_CODE_STRIPPING: YES
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+    STRING_CATALOG_GENERATE_SYMBOLS: YES
     SWIFT_VERSION: "5.9"
     CLANG_CXX_LANGUAGE_STANDARD: c++17
 
 targets:
   Phograph:
     type: application
-    platform: macOS
+    platform: iOS
     sources:
       - path: Phograph
+      - path: examples
+        type: folder
+        buildPhase: resources
       - path: phograph_core/src
         excludes:
           - "pho_platform_stub.cc"
@@ -23,18 +32,30 @@ targets:
       - script: |
           mkdir -p "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/libraries"
           cp -R "$SRCROOT/libraries/" "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/libraries/"
+        basedOnDependencyAnalysis: false
         name: Copy Bundled Libraries
       - script: |
           cp "$SRCROOT/Phograph/Runtime/PhographRuntime.swift" "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/"
           cp "$SRCROOT/Phograph/Runtime/PhographSceneRuntime.swift" "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/"
+        basedOnDependencyAnalysis: false
         name: Copy Runtime for Export
-      - script: |
-          mkdir -p "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/examples"
-          cp "$SRCROOT/examples/"*.json "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/examples/"
-        name: Copy Example Programs
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.phograph.app
+        PRODUCT_BUNDLE_IDENTIFIER: com.awohl.phograph
+        DEVELOPMENT_TEAM: 644N5FNKG2
+        SUPPORTS_MACCATALYST: YES
+        TARGETED_DEVICE_FAMILY: "1,2,6"
+        CODE_SIGN_IDENTITY[sdk=macosx*]: Apple Development
+        ENABLE_APP_SANDBOX: YES
+        ENABLE_OUTGOING_NETWORK_CONNECTIONS: YES
+        ENABLE_USER_SELECTED_FILES: readwrite
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.developer-tools
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+        DEAD_CODE_STRIPPING: YES
         PRODUCT_NAME: Phograph
         GENERATE_INFOPLIST_FILE: YES
         MARKETING_VERSION: "0.1.0"
@@ -46,10 +67,11 @@ targets:
         CLANG_CXX_LANGUAGE_STANDARD: c++17
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-    dependencies:
+    dependencies: &engineFrameworks
       - sdk: AudioToolbox.framework
       - sdk: CoreMIDI.framework
       - sdk: CoreGraphics.framework
+      - sdk: CoreText.framework
       - sdk: ImageIO.framework
       - sdk: CoreServices.framework
       - sdk: CoreFoundation.framework
@@ -60,3 +82,88 @@ targets:
         com.apple.security.app-sandbox: true
         com.apple.security.files.user-selected.read-write: true
         com.apple.security.network.client: true
+
+  HP25:
+    type: application
+    platform: iOS
+    sources:
+      - Apps/HP25
+      - Phograph/Keypad
+      - Phograph/Bridge
+      - path: phograph_core/src
+        excludes:
+          - "pho_platform_stub.cc"
+      - path: examples/hp25.json
+        buildPhase: resources
+    dependencies: *engineFrameworks
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.awohl.phograph.hp25
+        DEVELOPMENT_TEAM: 644N5FNKG2
+        SUPPORTS_MACCATALYST: YES
+        TARGETED_DEVICE_FAMILY: "1,2,6"
+        CODE_SIGN_IDENTITY[sdk=macosx*]: Apple Development
+        ENABLE_APP_SANDBOX: YES
+        GENERATE_INFOPLIST_FILE: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        INFOPLIST_KEY_CFBundleDisplayName: HP-25
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
+        SWIFT_OBJC_BRIDGING_HEADER: Phograph/Bridge/Phograph-Bridging-Header.h
+        HEADER_SEARCH_PATHS:
+          - $(SRCROOT)/phograph_core/src
+          - $(SRCROOT)/phograph_core/src/plugins
+
+  PhographUITests:
+    type: bundle.ui-testing
+    deploymentTarget: "17.0"
+    platform: iOS
+    sources:
+      - PhographUITests
+    dependencies:
+      - target: Phograph
+    settings:
+      base:
+        DEVELOPMENT_TEAM: 644N5FNKG2
+        PRODUCT_BUNDLE_IDENTIFIER: com.awohl.phograph.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        SUPPORTS_MACCATALYST: YES
+        CODE_SIGN_IDENTITY[sdk=macosx*]: Apple Development
+        TEST_TARGET_NAME: Phograph
+
+  HP25UITests:
+    type: bundle.ui-testing
+    deploymentTarget: "17.0"
+    platform: iOS
+    sources:
+      - Apps/HP25UITests
+    dependencies:
+      - target: HP25
+    settings:
+      base:
+        DEVELOPMENT_TEAM: 644N5FNKG2
+        PRODUCT_BUNDLE_IDENTIFIER: com.awohl.phograph.hp25.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        SUPPORTS_MACCATALYST: YES
+        CODE_SIGN_IDENTITY[sdk=macosx*]: Apple Development
+        TEST_TARGET_NAME: HP25
+
+schemes:
+  HP25:
+    build:
+      targets:
+        HP25: all
+        HP25UITests: [test]
+    test:
+      targets:
+        - HP25UITests
+  Phograph:
+    build:
+      targets:
+        Phograph: all
+        PhographUITests: [test]
+    test:
+      targets:
+        - PhographUITests

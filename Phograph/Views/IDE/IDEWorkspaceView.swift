@@ -22,11 +22,17 @@ struct IDEWorkspaceView: View {
         .onAppear {
             viewModel.libraryManager.discoverLibraries()
         }
+        .sheet(isPresented: $viewModel.showExampleBrowser) {
+            ExampleBrowserView(viewModel: viewModel)
+        }
         .sheet(isPresented: $viewModel.showLibraryManager) {
             LibraryManagerView(viewModel: viewModel)
         }
         .sheet(isPresented: $viewModel.showExportSheet) {
             ExportAppSheet(viewModel: viewModel)
+        }
+        .fullScreenCover(item: $viewModel.keypad) { session in
+            KeypadView(session: session) { viewModel.keypad = nil }
         }
         .sheet(isPresented: $viewModel.showCanvasOutput) {
             CanvasOutputView(viewModel: viewModel)
@@ -50,13 +56,11 @@ struct IDEWorkspaceView: View {
         }
         .fileExporter(
             isPresented: $viewModel.showSavePanel,
-            document: ProjectDocument(json: viewModel.projectJSON ?? ""),
+            document: viewModel.pendingSave,
             contentType: .json,
             defaultFilename: (viewModel.project?.name ?? "Untitled") + ".phograph.json"
         ) { result in
-            if case .success(let url) = result {
-                viewModel.saveProject(to: url)
-            }
+            viewModel.finishSaveAs(result)
         }
     }
 
@@ -121,9 +125,11 @@ struct IDEWorkspaceView: View {
                 welcomeButton("Open Project...", shortcut: "O") {
                     openProject()
                 }
+                .accessibilityIdentifier("welcome.open")
                 welcomeButton("Browse Examples...", shortcut: "\u{21E7}E") {
                     viewModel.showExampleBrowser = true
                 }
+                .accessibilityIdentifier("welcome.examples")
             }
             .padding(.top, 8)
 
@@ -136,9 +142,6 @@ struct IDEWorkspaceView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(.systemBackground))
-        .sheet(isPresented: $viewModel.showExampleBrowser) {
-            ExampleBrowserView(viewModel: viewModel)
-        }
     }
 
     private func welcomeButton(_ title: String, shortcut: String, action: @escaping () -> Void) -> some View {
@@ -199,7 +202,7 @@ struct IDEWorkspaceView: View {
             return
         }
 
-        if name.contains("/") {
+        if name.contains("/") && !name.hasPrefix("/") {
             // ClassName/methodName format — look up method pin counts
             let parts = name.split(separator: "/", maxSplits: 1)
             let methodName = parts.count > 1 ? String(parts[1]) : name
@@ -237,9 +240,11 @@ struct IDEWorkspaceView: View {
                 node.nodeType = "method_call"
                 for i in 0..<method.numInputs { node.inputPins.append(PinModel(name: "in\(i)", index: i)) }
                 for i in 0..<method.numOutputs { node.outputPins.append(PinModel(name: "out\(i)", index: i)) }
+            } else if let counts = viewModel.bridge.pinCounts(forPrimitive: name) {
+                node.inputPins = (0..<counts[0].intValue).map { PinModel(name: "in\($0)", index: $0) }
+                node.outputPins = (0..<counts[1].intValue).map { PinModel(name: "out\($0)", index: $0) }
             } else {
-                node.inputPins = [PinModel(name: "in", index: 0)]
-                node.outputPins = [PinModel(name: "out", index: 0)]
+                return
             }
         }
 

@@ -442,10 +442,13 @@
                   "type": "primitive",
                   "name": "canvas-render",
                   "num_inputs": 2,
-                  "num_outputs": 0,
+                  "num_outputs": 1,
                   "input_names": [
                     "canvas",
                     "scene"
+                  ],
+                  "output_names": [
+                    "canvas"
                   ]
                 },
                 {

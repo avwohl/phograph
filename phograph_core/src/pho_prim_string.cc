@@ -43,7 +43,7 @@ void register_string_prims() {
         try {
             size_t pos;
             double d = std::stod(s, &pos);
-            if (pos == s.size()) return PrimResult::success(Value::real(d));
+            if (pos == s.size() && std::isfinite(d)) return PrimResult::success(Value::real(d));
         } catch (...) {}
         if (s == "true") return PrimResult::success(Value::boolean(true));
         if (s == "false") return PrimResult::success(Value::boolean(false));

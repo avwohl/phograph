@@ -15,7 +15,7 @@ The project follows a portable C++ core with thin platform bridge pattern:
         Metal/                   MetalRenderer + shaders
         Runtime/                 Swift runtime for compiled programs
 
-    phograph_core/               Portable C++ engine (no platform #includes)
+    phograph_core/               C++ engine with platform adapters
       src/
         pho_value.{h,cc}         Tagged union for 13 types
         pho_graph.{h,cc}         Graph model: Node, Wire, Method, Case, Class
@@ -26,7 +26,7 @@ The project follows a portable C++ core with thin platform bridge pattern:
         pho_prim_date.cc         Date/time primitives
         pho_prim_methodref.cc    Method reference primitives
         pho_scene.{h,cc}         Scene graph
-        pho_draw.{h,cc}          CPU rasterizer
+        pho_draw.{h,cc}          CPU rasterizer and Core Text labels on Apple platforms
         pho_codegen.{h,cc}       Graph-to-Swift compiler
         pho_debug.{h,cc}         Debugger/trace
         pho_thread.{h,cc}        Run loop, timers, event queue
@@ -34,7 +34,8 @@ The project follows a portable C++ core with thin platform bridge pattern:
         plugins/                 Native audio/MIDI plugin implementations
       tests/                     C++ test suite (13 executables)
 
-    libraries/                   Plugin libraries (10 libraries, 135 primitives)
+    examples/                    Project files and the Example Browser catalog
+    libraries/                   Plugin libraries (10 libraries)
       math/                      factorial, fibonacci, gcd, lcm, is-prime
       crypto/                    SHA-256, HMAC, AES, random bytes, etc.
       image/                     Load/save PNG/JPEG, resize, pixel access
@@ -50,3 +51,18 @@ The project follows a portable C++ core with thin platform bridge pattern:
     site/                        GitHub Pages tutorial site
 
 The C++ core has zero platform `#include`s. All I/O goes through `pho_platform.h`, which has per-platform implementations (Apple: ObjC++ in `Bridge/pho_platform_apple.mm`).
+
+## Project edits
+
+`ProjectModel` keeps the original fields of each project, section, class, and method.
+`MethodModel` keeps one `GraphModel` for each case that the user opens.
+When the user edits a case, the model records node positions and converts Swift wire endpoints to integer node IDs.
+The editor stores loose wires in `dangling_wires`. The interpreter reads only connected wires.
+
+Run, Debug, and app export load the current project into the engine if the JSON has changed.
+Save writes the same model to disk. Save As gives the file exporter a snapshot.
+If the user makes more edits during the export, the project still has unsaved changes.
+
+On Apple platforms, `shape-text` draws a single line of text within the shape bounds.
+The `shape-set-font` primitive takes a text shape, a font name, and a size in points.
+It returns the same shape with the new font.

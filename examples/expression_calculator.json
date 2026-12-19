@@ -1,0 +1,640 @@
+{
+  "name": "Expression Calculator",
+  "sections": [
+    {
+      "name": "Main",
+      "methods": [
+        {
+          "name": "main",
+          "num_inputs": 0,
+          "num_outputs": 1,
+          "output_names": [
+            "result"
+          ],
+          "cases": [
+            {
+              "nodes": [
+                {"id": 1, "type": "input_bar", "num_inputs": 0, "num_outputs": 0},
+                {"id": 2, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": "2 + 3 * (8 - 2) / 2", "output_names": ["expression"]},
+                {"id": 3, "type": "method_call", "num_inputs": 1, "num_outputs": 1, "name": "tokenize", "output_names": ["tokens"]},
+                {"id": 4, "type": "method_call", "num_inputs": 1, "num_outputs": 2, "name": "calculate", "has_try": true, "error_out_pin": 1, "output_names": ["value", "error"]},
+                {"id": 5, "type": "method_call", "num_inputs": 2, "num_outputs": 1, "name": "show-result", "output_names": ["result"]},
+                {"id": 6, "type": "output_bar", "num_inputs": 1, "num_outputs": 0, "input_names": ["result"]}
+              ],
+              "wires": [
+                {"source_node": 2, "source_pin": 0, "target_node": 3, "target_pin": 0},
+                {"source_node": 3, "source_pin": 0, "target_node": 4, "target_pin": 0},
+                {"source_node": 4, "source_pin": 0, "target_node": 5, "target_pin": 0},
+                {"source_node": 4, "source_pin": 1, "target_node": 5, "target_pin": 1},
+                {"source_node": 5, "source_pin": 0, "target_node": 6, "target_pin": 0}
+              ],
+              "input_bar_id": 1,
+              "output_bar_id": 6
+            }
+          ]
+        },
+        {
+          "name": "tokenize",
+          "num_inputs": 1,
+          "num_outputs": 1,
+          "input_names": [
+            "text"
+          ],
+          "output_names": [
+            "tokens"
+          ],
+          "cases": [
+            {
+              "nodes": [
+                {"id": 1, "type": "input_bar", "num_inputs": 0, "num_outputs": 1, "output_names": ["text"]},
+                {"id": 2, "type": "primitive", "num_inputs": 1, "num_outputs": 1, "name": "to-string", "output_names": ["result"]},
+                {"id": 3, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": "pad", "output_names": ["value"]},
+                {"id": 4, "type": "primitive", "num_inputs": 1, "num_outputs": 1, "name": "method-ref", "output_names": ["method"]},
+                {"id": 5, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": ["+", "-", "*", "/", "(", ")"], "output_names": ["value"]},
+                {"id": 6, "type": "primitive", "num_inputs": 3, "num_outputs": 1, "name": "reduce", "output_names": ["result"]},
+                {"id": 7, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": " ", "output_names": ["value"]},
+                {"id": 8, "type": "primitive", "num_inputs": 2, "num_outputs": 1, "name": "string-split", "output_names": ["result"]},
+                {"id": 9, "type": "primitive", "num_inputs": 1, "num_outputs": 1, "name": "string-trim", "annotation": "listMap", "output_names": ["result"]},
+                {"id": 10, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": "", "output_names": ["value"]},
+                {"id": 11, "type": "primitive", "num_inputs": 2, "num_outputs": 2, "name": "!=", "annotation": "partition", "output_names": ["tokens", "blanks"]},
+                {"id": 12, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": [""], "output_names": ["value"]},
+                {"id": 13, "type": "primitive", "num_inputs": 2, "num_outputs": 1, "name": "append", "output_names": ["tokens"]},
+                {"id": 14, "type": "output_bar", "num_inputs": 1, "num_outputs": 0, "input_names": ["tokens"]}
+              ],
+              "wires": [
+                {"source_node": 1, "source_pin": 0, "target_node": 2, "target_pin": 0},
+                {"source_node": 3, "source_pin": 0, "target_node": 4, "target_pin": 0},
+                {"source_node": 5, "source_pin": 0, "target_node": 6, "target_pin": 0},
+                {"source_node": 2, "source_pin": 0, "target_node": 6, "target_pin": 1},
+                {"source_node": 4, "source_pin": 0, "target_node": 6, "target_pin": 2},
+                {"source_node": 6, "source_pin": 0, "target_node": 8, "target_pin": 0},
+                {"source_node": 7, "source_pin": 0, "target_node": 8, "target_pin": 1},
+                {"source_node": 8, "source_pin": 0, "target_node": 9, "target_pin": 0},
+                {"source_node": 9, "source_pin": 0, "target_node": 11, "target_pin": 0},
+                {"source_node": 10, "source_pin": 0, "target_node": 11, "target_pin": 1},
+                {"source_node": 11, "source_pin": 0, "target_node": 13, "target_pin": 0},
+                {"source_node": 12, "source_pin": 0, "target_node": 13, "target_pin": 1},
+                {"source_node": 13, "source_pin": 0, "target_node": 14, "target_pin": 0}
+              ],
+              "input_bar_id": 1,
+              "output_bar_id": 14
+            }
+          ]
+        },
+        {
+          "name": "pad",
+          "num_inputs": 2,
+          "num_outputs": 1,
+          "input_names": [
+            "text",
+            "operator"
+          ],
+          "output_names": [
+            "text"
+          ],
+          "cases": [
+            {
+              "nodes": [
+                {"id": 1, "type": "input_bar", "num_inputs": 0, "num_outputs": 2, "output_names": ["text", "operator"]},
+                {"id": 2, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": " ", "output_names": ["value"]},
+                {"id": 3, "type": "primitive", "num_inputs": 2, "num_outputs": 1, "name": "concat", "output_names": ["result"]},
+                {"id": 4, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": " ", "output_names": ["value"]},
+                {"id": 5, "type": "primitive", "num_inputs": 2, "num_outputs": 1, "name": "concat", "output_names": ["result"]},
+                {"id": 6, "type": "primitive", "num_inputs": 3, "num_outputs": 1, "name": "string-replace", "output_names": ["result"]},
+                {"id": 7, "type": "output_bar", "num_inputs": 1, "num_outputs": 0, "input_names": ["text"]}
+              ],
+              "wires": [
+                {"source_node": 1, "source_pin": 1, "target_node": 3, "target_pin": 0},
+                {"source_node": 2, "source_pin": 0, "target_node": 3, "target_pin": 1},
+                {"source_node": 4, "source_pin": 0, "target_node": 5, "target_pin": 0},
+                {"source_node": 3, "source_pin": 0, "target_node": 5, "target_pin": 1},
+                {"source_node": 1, "source_pin": 0, "target_node": 6, "target_pin": 0},
+                {"source_node": 1, "source_pin": 1, "target_node": 6, "target_pin": 1},
+                {"source_node": 5, "source_pin": 0, "target_node": 6, "target_pin": 2},
+                {"source_node": 6, "source_pin": 0, "target_node": 7, "target_pin": 0}
+              ],
+              "input_bar_id": 1,
+              "output_bar_id": 7
+            }
+          ]
+        },
+        {
+          "name": "calculate",
+          "num_inputs": 1,
+          "num_outputs": 1,
+          "input_names": [
+            "tokens"
+          ],
+          "output_names": [
+            "answer"
+          ],
+          "cases": [
+            {
+              "nodes": [
+                {"id": 1, "type": "input_bar", "num_inputs": 0, "num_outputs": 1, "output_names": ["tokens"]},
+                {"id": 2, "type": "primitive", "num_inputs": 1, "num_outputs": 1, "name": "length", "output_names": ["result"]},
+                {"id": 3, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": 65, "output_names": ["value"]},
+                {"id": 4, "type": "primitive", "num_inputs": 2, "num_outputs": 1, "name": "<=", "control": "next-case-on-failure", "output_names": ["result"]},
+                {"id": 5, "type": "method_call", "num_inputs": 1, "num_outputs": 2, "name": "sum", "output_names": ["value", "rest"]},
+                {"id": 6, "type": "method_call", "num_inputs": 2, "num_outputs": 1, "name": "finish", "output_names": ["result"]},
+                {"id": 7, "type": "output_bar", "num_inputs": 1, "num_outputs": 0, "input_names": ["answer"]}
+              ],
+              "wires": [
+                {"source_node": 1, "source_pin": 0, "target_node": 2, "target_pin": 0},
+                {"source_node": 2, "source_pin": 0, "target_node": 4, "target_pin": 0},
+                {"source_node": 3, "source_pin": 0, "target_node": 4, "target_pin": 1},
+                {"source_node": 1, "source_pin": 0, "target_node": 5, "target_pin": 0},
+                {"source_node": 4, "source_pin": 0, "target_node": 5, "target_pin": 0, "is_execution": true},
+                {"source_node": 5, "source_pin": 0, "target_node": 6, "target_pin": 0},
+                {"source_node": 5, "source_pin": 1, "target_node": 6, "target_pin": 1},
+                {"source_node": 6, "source_pin": 0, "target_node": 7, "target_pin": 0}
+              ],
+              "input_bar_id": 1,
+              "output_bar_id": 7
+            },
+            {
+              "nodes": [
+                {"id": 1, "type": "input_bar", "num_inputs": 0, "num_outputs": 1, "output_names": ["tokens"]},
+                {"id": 2, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": "Use 64 tokens or fewer.", "output_names": ["value"]},
+                {"id": 3, "type": "primitive", "num_inputs": 1, "num_outputs": 1, "name": "error-create", "output_names": ["result"]},
+                {"id": 4, "type": "primitive", "num_inputs": 1, "num_outputs": 0, "name": "fail-with"},
+                {"id": 5, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": null, "output_names": ["value"]},
+                {"id": 6, "type": "output_bar", "num_inputs": 1, "num_outputs": 0, "input_names": ["answer"]}
+              ],
+              "wires": [
+                {"source_node": 2, "source_pin": 0, "target_node": 3, "target_pin": 0},
+                {"source_node": 3, "source_pin": 0, "target_node": 4, "target_pin": 0},
+                {"source_node": 5, "source_pin": 0, "target_node": 6, "target_pin": 0}
+              ],
+              "input_bar_id": 1,
+              "output_bar_id": 6
+            }
+          ]
+        },
+        {
+          "name": "sum",
+          "num_inputs": 1,
+          "num_outputs": 2,
+          "input_names": [
+            "tokens"
+          ],
+          "output_names": [
+            "value",
+            "rest"
+          ],
+          "cases": [
+            {
+              "nodes": [
+                {"id": 1, "type": "input_bar", "num_inputs": 0, "num_outputs": 1, "output_names": ["tokens"]},
+                {"id": 2, "type": "method_call", "num_inputs": 1, "num_outputs": 2, "name": "product", "output_names": ["value", "rest"]},
+                {"id": 3, "type": "method_call", "num_inputs": 2, "num_outputs": 2, "name": "more-sum", "output_names": ["value", "rest"]},
+                {"id": 4, "type": "output_bar", "num_inputs": 2, "num_outputs": 0, "input_names": ["value", "rest"]}
+              ],
+              "wires": [
+                {"source_node": 1, "source_pin": 0, "target_node": 2, "target_pin": 0},
+                {"source_node": 2, "source_pin": 0, "target_node": 3, "target_pin": 0},
+                {"source_node": 2, "source_pin": 1, "target_node": 3, "target_pin": 1},
+                {"source_node": 3, "source_pin": 0, "target_node": 4, "target_pin": 0},
+                {"source_node": 3, "source_pin": 1, "target_node": 4, "target_pin": 1}
+              ],
+              "input_bar_id": 1,
+              "output_bar_id": 4
+            }
+          ]
+        },
+        {
+          "name": "more-sum",
+          "num_inputs": 2,
+          "num_outputs": 2,
+          "input_names": [
+            "left",
+            "tokens"
+          ],
+          "output_names": [
+            "value",
+            "rest"
+          ],
+          "cases": [
+            {
+              "nodes": [
+                {"id": 1, "type": "input_bar", "num_inputs": 0, "num_outputs": 2, "output_names": ["left", "tokens"]},
+                {"id": 2, "type": "primitive", "num_inputs": 1, "num_outputs": 2, "name": "detach-l", "output_names": ["operator", "tail"]},
+                {"id": 3, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": "+", "output_names": ["value"]},
+                {"id": 4, "type": "primitive", "num_inputs": 2, "num_outputs": 1, "name": "=", "control": "next-case-on-failure", "output_names": ["result"]},
+                {"id": 5, "type": "method_call", "num_inputs": 1, "num_outputs": 2, "name": "product", "output_names": ["value", "rest"]},
+                {"id": 6, "type": "primitive", "num_inputs": 2, "num_outputs": 1, "name": "+", "output_names": ["subtotal"]},
+                {"id": 7, "type": "method_call", "num_inputs": 2, "num_outputs": 2, "name": "more-sum", "output_names": ["value", "rest"]},
+                {"id": 8, "type": "output_bar", "num_inputs": 2, "num_outputs": 0, "input_names": ["value", "rest"]}
+              ],
+              "wires": [
+                {"source_node": 1, "source_pin": 1, "target_node": 2, "target_pin": 0},
+                {"source_node": 2, "source_pin": 0, "target_node": 4, "target_pin": 0},
+                {"source_node": 3, "source_pin": 0, "target_node": 4, "target_pin": 1},
+                {"source_node": 2, "source_pin": 1, "target_node": 5, "target_pin": 0},
+                {"source_node": 4, "source_pin": 0, "target_node": 5, "target_pin": 0, "is_execution": true},
+                {"source_node": 1, "source_pin": 0, "target_node": 6, "target_pin": 0},
+                {"source_node": 5, "source_pin": 0, "target_node": 6, "target_pin": 1},
+                {"source_node": 6, "source_pin": 0, "target_node": 7, "target_pin": 0},
+                {"source_node": 5, "source_pin": 1, "target_node": 7, "target_pin": 1},
+                {"source_node": 7, "source_pin": 0, "target_node": 8, "target_pin": 0},
+                {"source_node": 7, "source_pin": 1, "target_node": 8, "target_pin": 1}
+              ],
+              "input_bar_id": 1,
+              "output_bar_id": 8
+            },
+            {
+              "nodes": [
+                {"id": 1, "type": "input_bar", "num_inputs": 0, "num_outputs": 2, "output_names": ["left", "tokens"]},
+                {"id": 2, "type": "primitive", "num_inputs": 1, "num_outputs": 2, "name": "detach-l", "output_names": ["operator", "tail"]},
+                {"id": 3, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": "-", "output_names": ["value"]},
+                {"id": 4, "type": "primitive", "num_inputs": 2, "num_outputs": 1, "name": "=", "control": "next-case-on-failure", "output_names": ["result"]},
+                {"id": 5, "type": "method_call", "num_inputs": 1, "num_outputs": 2, "name": "product", "output_names": ["value", "rest"]},
+                {"id": 6, "type": "primitive", "num_inputs": 2, "num_outputs": 1, "name": "-", "output_names": ["subtotal"]},
+                {"id": 7, "type": "method_call", "num_inputs": 2, "num_outputs": 2, "name": "more-sum", "output_names": ["value", "rest"]},
+                {"id": 8, "type": "output_bar", "num_inputs": 2, "num_outputs": 0, "input_names": ["value", "rest"]}
+              ],
+              "wires": [
+                {"source_node": 1, "source_pin": 1, "target_node": 2, "target_pin": 0},
+                {"source_node": 2, "source_pin": 0, "target_node": 4, "target_pin": 0},
+                {"source_node": 3, "source_pin": 0, "target_node": 4, "target_pin": 1},
+                {"source_node": 2, "source_pin": 1, "target_node": 5, "target_pin": 0},
+                {"source_node": 4, "source_pin": 0, "target_node": 5, "target_pin": 0, "is_execution": true},
+                {"source_node": 1, "source_pin": 0, "target_node": 6, "target_pin": 0},
+                {"source_node": 5, "source_pin": 0, "target_node": 6, "target_pin": 1},
+                {"source_node": 6, "source_pin": 0, "target_node": 7, "target_pin": 0},
+                {"source_node": 5, "source_pin": 1, "target_node": 7, "target_pin": 1},
+                {"source_node": 7, "source_pin": 0, "target_node": 8, "target_pin": 0},
+                {"source_node": 7, "source_pin": 1, "target_node": 8, "target_pin": 1}
+              ],
+              "input_bar_id": 1,
+              "output_bar_id": 8
+            },
+            {
+              "nodes": [
+                {"id": 1, "type": "input_bar", "num_inputs": 0, "num_outputs": 2, "output_names": ["left", "tokens"]},
+                {"id": 2, "type": "output_bar", "num_inputs": 2, "num_outputs": 0, "input_names": ["value", "rest"]}
+              ],
+              "wires": [
+                {"source_node": 1, "source_pin": 0, "target_node": 2, "target_pin": 0},
+                {"source_node": 1, "source_pin": 1, "target_node": 2, "target_pin": 1}
+              ],
+              "input_bar_id": 1,
+              "output_bar_id": 2
+            }
+          ]
+        },
+        {
+          "name": "product",
+          "num_inputs": 1,
+          "num_outputs": 2,
+          "input_names": [
+            "tokens"
+          ],
+          "output_names": [
+            "value",
+            "rest"
+          ],
+          "cases": [
+            {
+              "nodes": [
+                {"id": 1, "type": "input_bar", "num_inputs": 0, "num_outputs": 1, "output_names": ["tokens"]},
+                {"id": 2, "type": "method_call", "num_inputs": 1, "num_outputs": 2, "name": "atom", "output_names": ["value", "rest"]},
+                {"id": 3, "type": "method_call", "num_inputs": 2, "num_outputs": 2, "name": "more-product", "output_names": ["value", "rest"]},
+                {"id": 4, "type": "output_bar", "num_inputs": 2, "num_outputs": 0, "input_names": ["value", "rest"]}
+              ],
+              "wires": [
+                {"source_node": 1, "source_pin": 0, "target_node": 2, "target_pin": 0},
+                {"source_node": 2, "source_pin": 0, "target_node": 3, "target_pin": 0},
+                {"source_node": 2, "source_pin": 1, "target_node": 3, "target_pin": 1},
+                {"source_node": 3, "source_pin": 0, "target_node": 4, "target_pin": 0},
+                {"source_node": 3, "source_pin": 1, "target_node": 4, "target_pin": 1}
+              ],
+              "input_bar_id": 1,
+              "output_bar_id": 4
+            }
+          ]
+        },
+        {
+          "name": "more-product",
+          "num_inputs": 2,
+          "num_outputs": 2,
+          "input_names": [
+            "left",
+            "tokens"
+          ],
+          "output_names": [
+            "value",
+            "rest"
+          ],
+          "cases": [
+            {
+              "nodes": [
+                {"id": 1, "type": "input_bar", "num_inputs": 0, "num_outputs": 2, "output_names": ["left", "tokens"]},
+                {"id": 2, "type": "primitive", "num_inputs": 1, "num_outputs": 2, "name": "detach-l", "output_names": ["operator", "tail"]},
+                {"id": 3, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": "*", "output_names": ["value"]},
+                {"id": 4, "type": "primitive", "num_inputs": 2, "num_outputs": 1, "name": "=", "control": "next-case-on-failure", "output_names": ["result"]},
+                {"id": 5, "type": "method_call", "num_inputs": 1, "num_outputs": 2, "name": "atom", "output_names": ["value", "rest"]},
+                {"id": 6, "type": "primitive", "num_inputs": 2, "num_outputs": 1, "name": "*", "output_names": ["subtotal"]},
+                {"id": 7, "type": "method_call", "num_inputs": 2, "num_outputs": 2, "name": "more-product", "output_names": ["value", "rest"]},
+                {"id": 8, "type": "output_bar", "num_inputs": 2, "num_outputs": 0, "input_names": ["value", "rest"]}
+              ],
+              "wires": [
+                {"source_node": 1, "source_pin": 1, "target_node": 2, "target_pin": 0},
+                {"source_node": 2, "source_pin": 0, "target_node": 4, "target_pin": 0},
+                {"source_node": 3, "source_pin": 0, "target_node": 4, "target_pin": 1},
+                {"source_node": 2, "source_pin": 1, "target_node": 5, "target_pin": 0},
+                {"source_node": 4, "source_pin": 0, "target_node": 5, "target_pin": 0, "is_execution": true},
+                {"source_node": 1, "source_pin": 0, "target_node": 6, "target_pin": 0},
+                {"source_node": 5, "source_pin": 0, "target_node": 6, "target_pin": 1},
+                {"source_node": 6, "source_pin": 0, "target_node": 7, "target_pin": 0},
+                {"source_node": 5, "source_pin": 1, "target_node": 7, "target_pin": 1},
+                {"source_node": 7, "source_pin": 0, "target_node": 8, "target_pin": 0},
+                {"source_node": 7, "source_pin": 1, "target_node": 8, "target_pin": 1}
+              ],
+              "input_bar_id": 1,
+              "output_bar_id": 8
+            },
+            {
+              "nodes": [
+                {"id": 1, "type": "input_bar", "num_inputs": 0, "num_outputs": 2, "output_names": ["left", "tokens"]},
+                {"id": 2, "type": "primitive", "num_inputs": 1, "num_outputs": 2, "name": "detach-l", "output_names": ["operator", "tail"]},
+                {"id": 3, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": "/", "output_names": ["value"]},
+                {"id": 4, "type": "primitive", "num_inputs": 2, "num_outputs": 1, "name": "=", "control": "next-case-on-failure", "output_names": ["result"]},
+                {"id": 5, "type": "method_call", "num_inputs": 1, "num_outputs": 2, "name": "atom", "output_names": ["value", "rest"]},
+                {"id": 6, "type": "primitive", "num_inputs": 2, "num_outputs": 1, "name": "/", "output_names": ["subtotal"]},
+                {"id": 7, "type": "method_call", "num_inputs": 2, "num_outputs": 2, "name": "more-product", "output_names": ["value", "rest"]},
+                {"id": 8, "type": "output_bar", "num_inputs": 2, "num_outputs": 0, "input_names": ["value", "rest"]}
+              ],
+              "wires": [
+                {"source_node": 1, "source_pin": 1, "target_node": 2, "target_pin": 0},
+                {"source_node": 2, "source_pin": 0, "target_node": 4, "target_pin": 0},
+                {"source_node": 3, "source_pin": 0, "target_node": 4, "target_pin": 1},
+                {"source_node": 2, "source_pin": 1, "target_node": 5, "target_pin": 0},
+                {"source_node": 4, "source_pin": 0, "target_node": 5, "target_pin": 0, "is_execution": true},
+                {"source_node": 1, "source_pin": 0, "target_node": 6, "target_pin": 0},
+                {"source_node": 5, "source_pin": 0, "target_node": 6, "target_pin": 1},
+                {"source_node": 6, "source_pin": 0, "target_node": 7, "target_pin": 0},
+                {"source_node": 5, "source_pin": 1, "target_node": 7, "target_pin": 1},
+                {"source_node": 7, "source_pin": 0, "target_node": 8, "target_pin": 0},
+                {"source_node": 7, "source_pin": 1, "target_node": 8, "target_pin": 1}
+              ],
+              "input_bar_id": 1,
+              "output_bar_id": 8
+            },
+            {
+              "nodes": [
+                {"id": 1, "type": "input_bar", "num_inputs": 0, "num_outputs": 2, "output_names": ["left", "tokens"]},
+                {"id": 2, "type": "output_bar", "num_inputs": 2, "num_outputs": 0, "input_names": ["value", "rest"]}
+              ],
+              "wires": [
+                {"source_node": 1, "source_pin": 0, "target_node": 2, "target_pin": 0},
+                {"source_node": 1, "source_pin": 1, "target_node": 2, "target_pin": 1}
+              ],
+              "input_bar_id": 1,
+              "output_bar_id": 2
+            }
+          ]
+        },
+        {
+          "name": "atom",
+          "num_inputs": 1,
+          "num_outputs": 2,
+          "input_names": [
+            "tokens"
+          ],
+          "output_names": [
+            "value",
+            "rest"
+          ],
+          "cases": [
+            {
+              "nodes": [
+                {"id": 1, "type": "input_bar", "num_inputs": 0, "num_outputs": 1, "output_names": ["tokens"]},
+                {"id": 2, "type": "primitive", "num_inputs": 1, "num_outputs": 2, "name": "detach-l", "output_names": ["token", "tail"]},
+                {"id": 3, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": "(", "output_names": ["value"]},
+                {"id": 4, "type": "primitive", "num_inputs": 2, "num_outputs": 1, "name": "=", "control": "next-case-on-failure", "output_names": ["result"]},
+                {"id": 5, "type": "method_call", "num_inputs": 1, "num_outputs": 2, "name": "sum", "output_names": ["value", "rest"]},
+                {"id": 6, "type": "method_call", "num_inputs": 1, "num_outputs": 1, "name": "close-group", "output_names": ["result"]},
+                {"id": 7, "type": "output_bar", "num_inputs": 2, "num_outputs": 0, "input_names": ["value", "rest"]}
+              ],
+              "wires": [
+                {"source_node": 1, "source_pin": 0, "target_node": 2, "target_pin": 0},
+                {"source_node": 2, "source_pin": 0, "target_node": 4, "target_pin": 0},
+                {"source_node": 3, "source_pin": 0, "target_node": 4, "target_pin": 1},
+                {"source_node": 2, "source_pin": 1, "target_node": 5, "target_pin": 0},
+                {"source_node": 4, "source_pin": 0, "target_node": 5, "target_pin": 0, "is_execution": true},
+                {"source_node": 5, "source_pin": 1, "target_node": 6, "target_pin": 0},
+                {"source_node": 5, "source_pin": 0, "target_node": 7, "target_pin": 0},
+                {"source_node": 6, "source_pin": 0, "target_node": 7, "target_pin": 1}
+              ],
+              "input_bar_id": 1,
+              "output_bar_id": 7
+            },
+            {
+              "nodes": [
+                {"id": 1, "type": "input_bar", "num_inputs": 0, "num_outputs": 1, "output_names": ["tokens"]},
+                {"id": 2, "type": "primitive", "num_inputs": 1, "num_outputs": 2, "name": "detach-l", "output_names": ["token", "tail"]},
+                {"id": 3, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": "-", "output_names": ["value"]},
+                {"id": 4, "type": "primitive", "num_inputs": 2, "num_outputs": 1, "name": "=", "control": "next-case-on-failure", "output_names": ["result"]},
+                {"id": 5, "type": "method_call", "num_inputs": 1, "num_outputs": 2, "name": "atom", "output_names": ["value", "rest"]},
+                {"id": 6, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": 0, "output_names": ["value"]},
+                {"id": 7, "type": "primitive", "num_inputs": 2, "num_outputs": 1, "name": "-", "output_names": ["result"]},
+                {"id": 8, "type": "output_bar", "num_inputs": 2, "num_outputs": 0, "input_names": ["value", "rest"]}
+              ],
+              "wires": [
+                {"source_node": 1, "source_pin": 0, "target_node": 2, "target_pin": 0},
+                {"source_node": 2, "source_pin": 0, "target_node": 4, "target_pin": 0},
+                {"source_node": 3, "source_pin": 0, "target_node": 4, "target_pin": 1},
+                {"source_node": 2, "source_pin": 1, "target_node": 5, "target_pin": 0},
+                {"source_node": 4, "source_pin": 0, "target_node": 5, "target_pin": 0, "is_execution": true},
+                {"source_node": 6, "source_pin": 0, "target_node": 7, "target_pin": 0},
+                {"source_node": 5, "source_pin": 0, "target_node": 7, "target_pin": 1},
+                {"source_node": 7, "source_pin": 0, "target_node": 8, "target_pin": 0},
+                {"source_node": 5, "source_pin": 1, "target_node": 8, "target_pin": 1}
+              ],
+              "input_bar_id": 1,
+              "output_bar_id": 8
+            },
+            {
+              "nodes": [
+                {"id": 1, "type": "input_bar", "num_inputs": 0, "num_outputs": 1, "output_names": ["tokens"]},
+                {"id": 2, "type": "primitive", "num_inputs": 1, "num_outputs": 2, "name": "detach-l", "output_names": ["token", "tail"]},
+                {"id": 3, "type": "primitive", "num_inputs": 1, "num_outputs": 1, "name": "from-string", "control": "next-case-on-failure", "output_names": ["result"]},
+                {"id": 4, "type": "primitive", "num_inputs": 1, "num_outputs": 1, "name": "integer?", "output_names": ["result"]},
+                {"id": 5, "type": "primitive", "num_inputs": 1, "num_outputs": 1, "name": "real?", "output_names": ["result"]},
+                {"id": 6, "type": "primitive", "num_inputs": 2, "num_outputs": 1, "name": "or", "control": "next-case-on-failure", "output_names": ["result"]},
+                {"id": 7, "type": "output_bar", "num_inputs": 2, "num_outputs": 0, "input_names": ["value", "rest"]}
+              ],
+              "wires": [
+                {"source_node": 1, "source_pin": 0, "target_node": 2, "target_pin": 0},
+                {"source_node": 2, "source_pin": 0, "target_node": 3, "target_pin": 0},
+                {"source_node": 3, "source_pin": 0, "target_node": 4, "target_pin": 0},
+                {"source_node": 3, "source_pin": 0, "target_node": 5, "target_pin": 0},
+                {"source_node": 4, "source_pin": 0, "target_node": 6, "target_pin": 0},
+                {"source_node": 5, "source_pin": 0, "target_node": 6, "target_pin": 1},
+                {"source_node": 3, "source_pin": 0, "target_node": 7, "target_pin": 0},
+                {"source_node": 2, "source_pin": 1, "target_node": 7, "target_pin": 1}
+              ],
+              "input_bar_id": 1,
+              "output_bar_id": 7
+            },
+            {
+              "nodes": [
+                {"id": 1, "type": "input_bar", "num_inputs": 0, "num_outputs": 1, "output_names": ["tokens"]},
+                {"id": 2, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": "Expected a number or a parenthesis.", "output_names": ["value"]},
+                {"id": 3, "type": "primitive", "num_inputs": 1, "num_outputs": 1, "name": "error-create", "output_names": ["result"]},
+                {"id": 4, "type": "primitive", "num_inputs": 1, "num_outputs": 0, "name": "fail-with"},
+                {"id": 5, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": null, "output_names": ["value"]},
+                {"id": 6, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": null, "output_names": ["value"]},
+                {"id": 7, "type": "output_bar", "num_inputs": 2, "num_outputs": 0, "input_names": ["value", "rest"]}
+              ],
+              "wires": [
+                {"source_node": 2, "source_pin": 0, "target_node": 3, "target_pin": 0},
+                {"source_node": 3, "source_pin": 0, "target_node": 4, "target_pin": 0},
+                {"source_node": 5, "source_pin": 0, "target_node": 7, "target_pin": 0},
+                {"source_node": 6, "source_pin": 0, "target_node": 7, "target_pin": 1}
+              ],
+              "input_bar_id": 1,
+              "output_bar_id": 7
+            }
+          ]
+        },
+        {
+          "name": "close-group",
+          "num_inputs": 1,
+          "num_outputs": 1,
+          "input_names": [
+            "tokens"
+          ],
+          "output_names": [
+            "rest"
+          ],
+          "cases": [
+            {
+              "nodes": [
+                {"id": 1, "type": "input_bar", "num_inputs": 0, "num_outputs": 1, "output_names": ["tokens"]},
+                {"id": 2, "type": "primitive", "num_inputs": 1, "num_outputs": 2, "name": "detach-l", "output_names": ["token", "tail"]},
+                {"id": 3, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": ")", "output_names": ["value"]},
+                {"id": 4, "type": "primitive", "num_inputs": 2, "num_outputs": 1, "name": "=", "control": "next-case-on-failure", "output_names": ["result"]},
+                {"id": 5, "type": "output_bar", "num_inputs": 1, "num_outputs": 0, "input_names": ["rest"]}
+              ],
+              "wires": [
+                {"source_node": 1, "source_pin": 0, "target_node": 2, "target_pin": 0},
+                {"source_node": 2, "source_pin": 0, "target_node": 4, "target_pin": 0},
+                {"source_node": 3, "source_pin": 0, "target_node": 4, "target_pin": 1},
+                {"source_node": 2, "source_pin": 1, "target_node": 5, "target_pin": 0}
+              ],
+              "input_bar_id": 1,
+              "output_bar_id": 5
+            },
+            {
+              "nodes": [
+                {"id": 1, "type": "input_bar", "num_inputs": 0, "num_outputs": 1, "output_names": ["tokens"]},
+                {"id": 2, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": "Missing closing parenthesis.", "output_names": ["value"]},
+                {"id": 3, "type": "primitive", "num_inputs": 1, "num_outputs": 1, "name": "error-create", "output_names": ["result"]},
+                {"id": 4, "type": "primitive", "num_inputs": 1, "num_outputs": 0, "name": "fail-with"},
+                {"id": 5, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": null, "output_names": ["value"]},
+                {"id": 6, "type": "output_bar", "num_inputs": 1, "num_outputs": 0, "input_names": ["rest"]}
+              ],
+              "wires": [
+                {"source_node": 2, "source_pin": 0, "target_node": 3, "target_pin": 0},
+                {"source_node": 3, "source_pin": 0, "target_node": 4, "target_pin": 0},
+                {"source_node": 5, "source_pin": 0, "target_node": 6, "target_pin": 0}
+              ],
+              "input_bar_id": 1,
+              "output_bar_id": 6
+            }
+          ]
+        },
+        {
+          "name": "finish",
+          "num_inputs": 2,
+          "num_outputs": 1,
+          "input_names": [
+            "value",
+            "rest"
+          ],
+          "output_names": [
+            "answer"
+          ],
+          "cases": [
+            {
+              "nodes": [
+                {"id": 1, "type": "input_bar", "num_inputs": 0, "num_outputs": 2, "output_names": ["value", "rest"]},
+                {"id": 2, "type": "primitive", "num_inputs": 1, "num_outputs": 1, "name": "first", "output_names": ["result"]},
+                {"id": 3, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": "", "output_names": ["value"]},
+                {"id": 4, "type": "primitive", "num_inputs": 2, "num_outputs": 1, "name": "=", "control": "next-case-on-failure", "output_names": ["result"]},
+                {"id": 5, "type": "output_bar", "num_inputs": 1, "num_outputs": 0, "input_names": ["answer"]}
+              ],
+              "wires": [
+                {"source_node": 1, "source_pin": 1, "target_node": 2, "target_pin": 0},
+                {"source_node": 2, "source_pin": 0, "target_node": 4, "target_pin": 0},
+                {"source_node": 3, "source_pin": 0, "target_node": 4, "target_pin": 1},
+                {"source_node": 1, "source_pin": 0, "target_node": 5, "target_pin": 0}
+              ],
+              "input_bar_id": 1,
+              "output_bar_id": 5
+            },
+            {
+              "nodes": [
+                {"id": 1, "type": "input_bar", "num_inputs": 0, "num_outputs": 2, "output_names": ["value", "rest"]},
+                {"id": 2, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": "Unexpected text after the expression.", "output_names": ["value"]},
+                {"id": 3, "type": "primitive", "num_inputs": 1, "num_outputs": 1, "name": "error-create", "output_names": ["result"]},
+                {"id": 4, "type": "primitive", "num_inputs": 1, "num_outputs": 0, "name": "fail-with"},
+                {"id": 5, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": null, "output_names": ["value"]},
+                {"id": 6, "type": "output_bar", "num_inputs": 1, "num_outputs": 0, "input_names": ["answer"]}
+              ],
+              "wires": [
+                {"source_node": 2, "source_pin": 0, "target_node": 3, "target_pin": 0},
+                {"source_node": 3, "source_pin": 0, "target_node": 4, "target_pin": 0},
+                {"source_node": 5, "source_pin": 0, "target_node": 6, "target_pin": 0}
+              ],
+              "input_bar_id": 1,
+              "output_bar_id": 6
+            }
+          ]
+        },
+        {
+          "name": "show-result",
+          "num_inputs": 2,
+          "num_outputs": 1,
+          "input_names": [
+            "quotient",
+            "error"
+          ],
+          "output_names": [
+            "result"
+          ],
+          "cases": [
+            {
+              "nodes": [
+                {"id": 1, "type": "input_bar", "num_inputs": 0, "num_outputs": 2, "output_names": ["quotient", "error"]},
+                {"id": 2, "type": "primitive", "num_inputs": 1, "num_outputs": 1, "name": "error?", "control": "next-case-on-failure", "output_names": ["result"]},
+                {"id": 3, "type": "primitive", "num_inputs": 1, "num_outputs": 1, "name": "error-message", "output_names": ["result"]},
+                {"id": 4, "type": "output_bar", "num_inputs": 1, "num_outputs": 0, "input_names": ["result"]}
+              ],
+              "wires": [
+                {"source_node": 1, "source_pin": 1, "target_node": 2, "target_pin": 0},
+                {"source_node": 1, "source_pin": 1, "target_node": 3, "target_pin": 0},
+                {"source_node": 3, "source_pin": 0, "target_node": 4, "target_pin": 0}
+              ],
+              "input_bar_id": 1,
+              "output_bar_id": 4
+            },
+            {
+              "nodes": [
+                {"id": 1, "type": "input_bar", "num_inputs": 0, "num_outputs": 2, "output_names": ["quotient", "error"]},
+                {"id": 2, "type": "output_bar", "num_inputs": 1, "num_outputs": 0, "input_names": ["result"]}
+              ],
+              "wires": [
+                {"source_node": 1, "source_pin": 0, "target_node": 2, "target_pin": 0}
+              ],
+              "input_bar_id": 1,
+              "output_bar_id": 2
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

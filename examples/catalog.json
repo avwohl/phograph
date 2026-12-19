@@ -6,12 +6,12 @@
       "examples": [
         {
           "name": "Hello World",
-          "description": "Logs \\\"Hello, World!\\\" to the console using the log primitive.",
+          "description": "Writes \"Hello, World!\" to the console.",
           "file": "hello_world.json"
         },
         {
           "name": "Basic Arithmetic",
-          "description": "Computes (3 + 4) * 2 = 14 using add and multiply primitives.",
+          "description": "Adds 3 and 4, then multiplies the sum by 2. The result is 14.",
           "file": "basic_arithmetic.json"
         }
       ]
@@ -22,22 +22,22 @@
       "examples": [
         {
           "name": "Fibonacci",
-          "description": "Computes the 10th Fibonacci number using a recursive method with two cases (base and recursive).",
+          "description": "Uses two recursive calls to calculate Fibonacci(10). The result is 55.",
           "file": "fibonacci.json"
         },
         {
           "name": "Factorial",
-          "description": "Computes 5! = 120 using a recursive method with base case (n <= 1) and recursive case.",
+          "description": "Uses a base case and a recursive case to calculate 5! The result is 120.",
           "file": "factorial.json"
         },
         {
           "name": "Quadratic Formula",
-          "description": "Solves ax^2 + bx + c = 0 for a=1, b=-3, c=2, producing roots x=2 and x=1.",
+          "description": "Solves x² − 3x + 2 = 0. The two output pins return 2 and 1.",
           "file": "quadratic_formula.json"
         },
         {
           "name": "Temperature Converter",
-          "description": "Temperature class converts Celsius to Fahrenheit using OOP methods. Result: \\\"212°F\\\".",
+          "description": "The Temperature class converts 100°C to 212°F.",
           "file": "temperature_converter.json"
         }
       ]
@@ -53,7 +53,7 @@
         },
         {
           "name": "Bouncing Ball",
-          "description": "Ball class with position, velocity, and render method. Creates a ball and renders one frame on canvas.",
+          "description": "The Ball class moves a green ball and draws one frame.",
           "file": "bouncing_ball.json"
         }
       ]
@@ -64,12 +64,12 @@
       "examples": [
         {
           "name": "String Reverse",
-          "description": "Reverses the string \\\"Hello\\\" and logs the result.",
+          "description": "Reverses the ASCII characters in \"Hello\" and logs \"olleH\".",
           "file": "string_reverse.json"
         },
         {
           "name": "Word Count",
-          "description": "Counts the words in a sentence by splitting on spaces and taking the list length.",
+          "description": "Splits a sentence at spaces and discards empty strings. The example counts five words.",
           "file": "word_count.json"
         }
       ]
@@ -85,12 +85,12 @@
         },
         {
           "name": "Dictionary Phonebook",
-          "description": "Contact class with display method. Creates contacts, displays each with name and phone number.",
+          "description": "Stores two Contact objects in a dictionary. Looks up each contact by name and logs the phone number.",
           "file": "dictionary_phonebook.json"
         },
         {
           "name": "Todo List",
-          "description": "TodoItem class with toggle and display methods. Creates items, toggles one, displays all.",
+          "description": "Marks one of three TodoItem objects as complete and lists all three in order.",
           "file": "todo_list.json"
         }
       ]
@@ -101,48 +101,48 @@
       "examples": [
         {
           "name": "Counter",
-          "description": "Creates a Counter object, increments it three times, and reads the count. Result: 3.",
+          "description": "Increments a Counter object three times and returns 3.",
           "file": "counter.json"
         },
         {
           "name": "Bank Account",
-          "description": "Creates a BankAccount, sets the owner, deposits twice, and reads the balance. Result: 150.",
+          "description": "Makes two deposits in a BankAccount object and returns the balance of 150.",
           "file": "bank_account.json"
         },
         {
           "name": "Shapes (Inheritance)",
-          "description": "Shape and Circle classes with inheritance. Dynamic dispatch calls Circle's describe override. Result: \\\"circle r=5\\\".",
+          "description": "Circle overrides the describe method of Shape. Dynamic dispatch returns \"circle r=5\".",
           "file": "shapes__inheritance_.json"
         },
         {
           "name": "Point (Init)",
-          "description": "Point class with init constructor and distance-squared method. Result: 25.",
+          "description": "Creates a Point with an init method. The squared distance from the origin is 25.",
           "file": "point__init_.json"
         }
       ]
     },
     {
-      "name": "Game",
+      "name": "Game Simulations",
       "icon": "gamecontroller",
       "examples": [
         {
           "name": "Pong",
-          "description": "Playable pong with a bouncing ball. Left paddle follows the pointer; right paddle tracks the ball. Uses a game loop to animate continuously.",
+          "description": "Simulates 60 frames. The final frame shows the ball and two paddles. The right paddle tracks the ball.",
           "file": "pong.json"
         },
         {
           "name": "Breakout",
-          "description": "Playable breakout with a bouncing ball and pointer-controlled paddle. Ball bounces off walls and the paddle area. Uses a game loop for continuous animation.",
+          "description": "Simulates 60 frames. The final frame shows the ball, the paddle, and three blocks.",
           "file": "breakout.json"
         },
         {
           "name": "Snake",
-          "description": "Animated snake that moves continuously across the screen with a food target. The green snake head bounces off walls while the red food stays fixed. Uses a game loop.",
+          "description": "Moves a green square for 60 frames. The final frame shows its position relative to a fixed red target.",
           "file": "snake.json"
         },
         {
           "name": "Asteroid Dodge",
-          "description": "Dodge falling rocks by moving the ship with the pointer. The rock falls from the top and wraps back when it reaches the bottom. Uses a game loop for animation.",
+          "description": "Simulates a falling rock for 60 frames. The final frame shows the rock and the ship.",
           "file": "asteroid_dodge.json"
         }
       ]
@@ -153,22 +153,22 @@
       "examples": [
         {
           "name": "Email Validator",
-          "description": "Checks if a string contains '@' to perform basic email validation.",
+          "description": "Checks for an @ in the address. This test checks only one part of an email address.",
           "file": "email_validator.json"
         },
         {
           "name": "Password Strength",
-          "description": "Checks password length and logs whether it meets the minimum requirement of 8 characters.",
+          "description": "Checks whether the sample password has at least eight characters.",
           "file": "password_strength.json"
         },
         {
           "name": "Shopping Cart",
-          "description": "Product and Cart classes. Adds products to a cart and reads the total. Result: 35.",
+          "description": "Adds two products to a cart and returns the total of 35.",
           "file": "shopping_cart.json"
         },
         {
           "name": "Validator",
-          "description": "Validator class chains validation checks on a value. Result: false (too short).",
+          "description": "Applies two checks to a string. The result is false because the string is too short.",
           "file": "validator.json"
         }
       ]
@@ -179,12 +179,12 @@
       "examples": [
         {
           "name": "HTTP GET",
-          "description": "Stub: HTTP networking primitives are not yet available. Logs a placeholder message.",
+          "description": "Requests https://example.com/ and checks for \"Example Domain\". A second case reports a connection failure.",
           "file": "http_get.json"
         },
         {
           "name": "JSON Parse",
-          "description": "Stub: JSON parsing primitives are not yet available. Logs a placeholder message.",
+          "description": "Parses a local JSON string. Reads the score from the dictionary and logs 42.",
           "file": "json_parse.json"
         }
       ]
@@ -195,43 +195,100 @@
       "examples": [
         {
           "name": "Math: Fibonacci",
-          "description": "Compute the 10th Fibonacci number using the math library.",
+          "description": "The math library calculates Fibonacci(10) and returns 55.",
           "file": "math__fibonacci.json"
         },
         {
           "name": "Math: Prime Check",
-          "description": "Check if a number is prime using the math library.",
+          "description": "The math library checks whether 97 is prime.",
           "file": "math__prime_check.json"
         },
         {
           "name": "Crypto: SHA-256 Hash",
-          "description": "Compute the SHA-256 hash of a string using the crypto library.",
+          "description": "Calculates the SHA-256 hash of \"Hello, Phograph!\".",
           "file": "crypto__sha_256_hash.json"
         },
         {
           "name": "Crypto: UUID Generator",
-          "description": "Generate a random UUID using the crypto library.",
+          "description": "Generates a random UUID.",
           "file": "crypto__uuid_generator.json"
         },
         {
           "name": "FileIO: Write and Read",
-          "description": "Write a text file to /tmp then read it back using the fileio library.",
+          "description": "Writes, reads, and deletes a temporary file. Execution wires control the order.",
           "file": "fileio__write_and_read.json"
         },
         {
           "name": "Locale: System Info",
-          "description": "Display the current locale language, country, and timezone.",
+          "description": "Shows the current language, country, and time zone.",
           "file": "locale__system_info.json"
         },
         {
           "name": "Sound: Play Sine Tone",
-          "description": "Generate and play a 440Hz sine tone for 1 second using the sound library.",
+          "description": "Plays a 440 Hz tone for one second and logs the number of bytes in the audio queue.",
           "file": "sound__play_sine_tone.json"
         },
         {
           "name": "Bitmap: Red Square",
-          "description": "Create a 100x100 bitmap, fill it red, and draw a white rectangle using the bitmap library.",
+          "description": "Draws a white outline on a red bitmap. Returns the ARGB values of a red pixel and a white pixel.",
           "file": "bitmap__red_square.json"
+        }
+      ]
+    },
+    {
+      "name": "Dataflow Basics",
+      "icon": "point.3.connected.trianglepath.dotted",
+      "examples": [
+        {
+          "name": "Map a List",
+          "description": "Adds 10 to each number. The listMap annotation applies one scalar to all three items.",
+          "file": "map_list.json"
+        },
+        {
+          "name": "Filter a List",
+          "description": "Keeps positive readings on the first pin. The second pin carries zero and negative readings.",
+          "file": "filter_list.json"
+        },
+        {
+          "name": "Reduce a List",
+          "description": "Starts at zero and calls add for each amount. The running total ends at 13.",
+          "file": "reduce_list.json"
+        },
+        {
+          "name": "Handle an Error",
+          "description": "Catches division by zero on the error pin. Change the divisor to 3 to get 4.",
+          "file": "handle_error.json"
+        },
+        {
+          "name": "Call a Method by Name",
+          "description": "Calls square with the argument 6. Change the method name to double to get 12 instead of 36.",
+          "file": "method_reference.json"
+        }
+      ]
+    },
+    {
+      "name": "Programs",
+      "icon": "square.stack.3d.up",
+      "examples": [
+        {
+          "name": "Word Frequency",
+          "description": "Normalizes the text, counts each word in a dictionary, and lists the frequencies in alphabetical order.",
+          "file": "word_frequency.json"
+        },
+        {
+          "name": "Expression Calculator",
+          "description": "Evaluates expressions with +, -, * and /. Parentheses and operator precedence set the order.",
+          "file": "expression_calculator.json"
+        },
+        {
+          "name": "Bike Traffic Dashboard",
+          "description": "Charts seven daily counts, highlights peak days, and reports the total, rounded average, and peak.",
+          "file": "bike_dashboard.json"
+        },
+        {
+          "name": "HP-25",
+          "description": "Run a programmable RPN calculator. Inspect the stack, store values, or record a program with up to 49 steps.",
+          "file": "hp25.json"
         }
       ]
     }

@@ -201,79 +201,43 @@ EvalResult Evaluator::eval_case(Project& project, const Case& c,
         // Phase 16: list map / partition annotation
         EvalResult result = {EvalStatus::Success, {}, Value::null_val()};
         if (node->list_map || node->partition) {
-            // Find the list input(s)
-            size_t list_len = 0;
-            std::vector<bool> is_list_input(ns.inputs.size(), false);
-            for (size_t i = 0; i < ns.inputs.size(); i++) {
-                if (ns.inputs[i].is_list()) {
-                    is_list_input[i] = true;
-                    size_t len = ns.inputs[i].as_list()->size();
-                    if (list_len == 0) list_len = len;
-                    else list_len = std::min(list_len, len);
-                }
+            // Zip list inputs to the shortest length. Scalars apply to every item.
+            std::vector<size_t> lists;
+            size_t count = 0;
+            for (size_t i = 0; i < ns.inputs.size(); ++i) {
+                if (!ns.inputs[i].is_list()) continue;
+                size_t size = ns.inputs[i].as_list()->size();
+                count = lists.empty() ? size : std::min(count, size);
+                lists.push_back(i);
             }
 
-            if (list_len == 0) {
-                // No list inputs or empty lists
+            if (lists.empty()) {
                 result = exec_node(project, c, *node, slots);
-            } else if (node->partition) {
-                // Partition: split into pass/fail lists
-                std::vector<Value> pass_list, fail_list;
-                for (size_t li = 0; li < list_len; li++) {
-                    // Build element inputs
-                    auto saved_inputs = ns.inputs;
-                    for (size_t i = 0; i < ns.inputs.size(); i++) {
-                        if (is_list_input[i]) {
-                            ns.inputs[i] = ns.inputs[i].as_list()->at(li);
-                        }
-                    }
-                    auto elem_result = exec_node(project, c, *node, slots);
-                    ns.inputs = saved_inputs;
-
-                    if (elem_result.status != EvalStatus::Success) continue;
-                    // First output is the item, check truthiness for partition
-                    if (!elem_result.outputs.empty() && elem_result.outputs[0].is_truthy()) {
-                        // Get the original list element
-                        for (size_t i = 0; i < ns.inputs.size(); i++) {
-                            if (is_list_input[i]) {
-                                pass_list.push_back(ns.inputs[i].as_list()->at(li));
-                                break;
-                            }
-                        }
-                    } else {
-                        for (size_t i = 0; i < ns.inputs.size(); i++) {
-                            if (is_list_input[i]) {
-                                fail_list.push_back(ns.inputs[i].as_list()->at(li));
-                                break;
-                            }
-                        }
-                    }
-                }
-                result = EvalResult::success({Value::list(std::move(pass_list)),
-                                              Value::list(std::move(fail_list))});
             } else {
-                // ListMap: collect outputs into lists
-                std::vector<std::vector<Value>> output_lists(node->num_outputs);
-                for (size_t li = 0; li < list_len; li++) {
-                    auto saved_inputs = ns.inputs;
-                    for (size_t i = 0; i < ns.inputs.size(); i++) {
-                        if (is_list_input[i]) {
-                            ns.inputs[i] = ns.inputs[i].as_list()->at(li);
+                auto inputs = ns.inputs;
+                std::vector<std::vector<Value>> collected(node->partition ? 2 : node->num_outputs);
+                for (size_t index = 0; index < count; ++index) {
+                    for (auto pin : lists) ns.inputs[pin] = inputs[pin].as_list()->at(index);
+                    auto item = exec_node(project, c, *node, slots);
+                    if (item.status != EvalStatus::Success) {
+                        result = std::move(item);
+                        break;
+                    }
+                    if (node->partition) {
+                        bool passed = !item.outputs.empty() && item.outputs[0].is_truthy();
+                        collected[passed ? 0 : 1].push_back(ns.inputs[lists.front()]);
+                    } else {
+                        for (size_t i = 0; i < std::min(item.outputs.size(), collected.size()); ++i) {
+                            collected[i].push_back(std::move(item.outputs[i]));
                         }
                     }
-                    auto elem_result = exec_node(project, c, *node, slots);
-                    ns.inputs = saved_inputs;
-
-                    if (elem_result.status != EvalStatus::Success) continue;
-                    for (size_t oi = 0; oi < elem_result.outputs.size() && oi < output_lists.size(); oi++) {
-                        output_lists[oi].push_back(elem_result.outputs[oi]);
+                }
+                ns.inputs = std::move(inputs);
+                if (result.status == EvalStatus::Success) {
+                    for (auto& values : collected) {
+                        result.outputs.push_back(Value::list(std::move(values)));
                     }
                 }
-                std::vector<Value> list_outputs;
-                for (auto& ol : output_lists) {
-                    list_outputs.push_back(Value::list(std::move(ol)));
-                }
-                result = EvalResult::success(std::move(list_outputs));
             }
         } else {
             result = exec_node(project, c, *node, slots);
@@ -654,6 +618,10 @@ EvalResult Evaluator::exec_node(Project& project, const Case& c, const Node& nod
             }
             auto result = prim->fn(ns.inputs);
             if (result.failed) {
+                // Explicit failure controls can still select a fallback case.
+                if (!result.error.is_null() && (node.has_try || node.control == ControlType::None)) {
+                    return EvalResult::make_error(std::move(result.error));
+                }
                 return EvalResult::failure();
             }
             return EvalResult::success(std::move(result.outputs));

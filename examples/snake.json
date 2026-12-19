@@ -33,8 +33,8 @@
       "methods": [
         {
           "name": "game-tick",
-          "num_inputs": 2,
-          "num_outputs": 2,
+          "num_inputs": 3,
+          "num_outputs": 3,
           "cases": [
             {
               "nodes": [
@@ -42,10 +42,53 @@
                   "id": 1,
                   "type": "input_bar",
                   "num_inputs": 0,
-                  "num_outputs": 2,
+                  "num_outputs": 3,
                   "output_names": [
                     "snake",
-                    "canvas"
+                    "canvas",
+                    "frames left"
+                  ]
+                },
+                {
+                  "id": 45,
+                  "type": "constant",
+                  "num_inputs": 0,
+                  "num_outputs": 1,
+                  "value": {
+                    "type": "integer",
+                    "value": 1
+                  },
+                  "output_names": [
+                    "one"
+                  ]
+                },
+                {
+                  "id": 46,
+                  "type": "primitive",
+                  "name": ">=",
+                  "num_inputs": 2,
+                  "num_outputs": 1,
+                  "control": "terminate-on-failure",
+                  "input_names": [
+                    "frames left",
+                    "one"
+                  ],
+                  "output_names": [
+                    "continue"
+                  ]
+                },
+                {
+                  "id": 47,
+                  "type": "primitive",
+                  "name": "-",
+                  "num_inputs": 2,
+                  "num_outputs": 1,
+                  "input_names": [
+                    "frames left",
+                    "one"
+                  ],
+                  "output_names": [
+                    "frames left"
                   ]
                 },
                 {
@@ -378,11 +421,12 @@
                 {
                   "id": 44,
                   "type": "output_bar",
-                  "num_inputs": 2,
+                  "num_inputs": 3,
                   "num_outputs": 0,
                   "input_names": [
                     "snake",
-                    "canvas"
+                    "canvas",
+                    "frames left"
                   ]
                 }
               ],
@@ -794,6 +838,46 @@
                   "source_pin": 0,
                   "target_node": 44,
                   "target_pin": 1
+                },
+                {
+                  "source_node": 1,
+                  "source_pin": 2,
+                  "target_node": 46,
+                  "target_pin": 0,
+                  "name": "frames left"
+                },
+                {
+                  "source_node": 45,
+                  "source_pin": 0,
+                  "target_node": 46,
+                  "target_pin": 1
+                },
+                {
+                  "source_node": 1,
+                  "source_pin": 2,
+                  "target_node": 47,
+                  "target_pin": 0,
+                  "name": "frames left"
+                },
+                {
+                  "source_node": 45,
+                  "source_pin": 0,
+                  "target_node": 47,
+                  "target_pin": 1
+                },
+                {
+                  "source_node": 47,
+                  "source_pin": 0,
+                  "target_node": 44,
+                  "target_pin": 2,
+                  "name": "frames left"
+                },
+                {
+                  "source_node": 46,
+                  "source_pin": 0,
+                  "target_node": 2,
+                  "target_pin": 0,
+                  "is_execution": true
                 }
               ],
               "input_bar_id": 1,
@@ -852,12 +936,35 @@
                   "num_outputs": 1
                 },
                 {
+                  "id": 8,
+                  "type": "constant",
+                  "num_inputs": 0,
+                  "num_outputs": 1,
+                  "value": {
+                    "type": "integer",
+                    "value": 60
+                  },
+                  "output_names": [
+                    "frames"
+                  ]
+                },
+                {
                   "id": 6,
                   "type": "method_call",
                   "name": "game-tick",
-                  "num_inputs": 2,
-                  "num_outputs": 2,
-                  "annotation": "loop"
+                  "num_inputs": 3,
+                  "num_outputs": 3,
+                  "annotation": "loop",
+                  "input_names": [
+                    "snake",
+                    "canvas",
+                    "frames left"
+                  ],
+                  "output_names": [
+                    "snake",
+                    "canvas",
+                    "frames left"
+                  ]
                 },
                 {
                   "id": 7,
@@ -890,6 +997,13 @@
                   "source_pin": 0,
                   "target_node": 6,
                   "target_pin": 1
+                },
+                {
+                  "source_node": 8,
+                  "source_pin": 0,
+                  "target_node": 6,
+                  "target_pin": 2,
+                  "name": "frames"
                 }
               ],
               "input_bar_id": 1,

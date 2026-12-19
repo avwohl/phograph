@@ -8,7 +8,9 @@ This app does **not** collect, store, or transmit any personal data.
 
 ## Network Usage
 
-This app connects to the internet solely to download plugin libraries when you use **Libraries > Install from URL**. No data is sent; the only network activity is fetching the library archive from the URL you provide. All project files are stored and processed locally.
+When you use **Libraries > Install from URL**, Phograph requests a library archive from the URL you supply.
+
+Programs can also make network requests when you run them. The **HTTP GET** example requests `https://example.com/` and checks the response for the page title. It does not upload your project files.
 
 ## Local Storage
 
@@ -31,4 +33,4 @@ https://github.com/avwohl/phograph/issues
 
 This privacy policy may be updated occasionally. Changes will be posted to this repository.
 
-*Last updated: March 2026*
+*Last updated: December 2026*

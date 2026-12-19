@@ -74,7 +74,7 @@ struct PhographApp: App {
                 .disabled(viewModel.project == nil)
 
                 Button("Save Project As...") {
-                    viewModel.showSavePanel = true
+                    viewModel.prepareSaveAs()
                 }
                 .keyboardShortcut("s", modifiers: [.command, .shift])
                 .disabled(viewModel.project == nil)
@@ -95,7 +95,7 @@ struct PhographApp: App {
                 Divider()
 
                 Button("Build App...") {
-                    viewModel.showExportSheet = true
+                    viewModel.prepareExport()
                 }
                 .keyboardShortcut("b", modifiers: [.command, .shift])
                 .disabled(viewModel.project == nil)
@@ -248,7 +248,7 @@ struct PhographApp: App {
         if let url = project.filePath {
             viewModel.saveProject(to: url)
         } else {
-            viewModel.showSavePanel = true
+            viewModel.prepareSaveAs()
         }
     }
 }

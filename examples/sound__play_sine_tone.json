@@ -24,7 +24,7 @@
                 {
                   "id": 2,
                   "type": "constant",
-                  "value": 44100,
+                  "value": 22050,
                   "num_inputs": 0,
                   "num_outputs": 1,
                   "output_names": [
@@ -53,7 +53,7 @@
                     "stereo"
                   ],
                   "output_names": [
-                    "ctx"
+                    "started"
                   ]
                 },
                 {
@@ -103,7 +103,7 @@
                     "buf"
                   ],
                   "output_names": [
-                    "ok"
+                    "bytes"
                   ]
                 },
                 {
@@ -168,6 +168,13 @@
                   "target_node": 9,
                   "target_pin": 0,
                   "name": "ok"
+                },
+                {
+                  "source_node": 4,
+                  "source_pin": 0,
+                  "target_node": 8,
+                  "target_pin": 0,
+                  "is_execution": true
                 }
               ],
               "input_bar_id": 1,

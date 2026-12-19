@@ -112,6 +112,20 @@
                   "target_node": 7,
                   "target_pin": 0,
                   "name": "tz"
+                },
+                {
+                  "source_node": 5,
+                  "source_pin": 0,
+                  "target_node": 6,
+                  "target_pin": 0,
+                  "is_execution": true
+                },
+                {
+                  "source_node": 6,
+                  "source_pin": 0,
+                  "target_node": 7,
+                  "target_pin": 0,
+                  "is_execution": true
                 }
               ],
               "input_bar_id": 1,

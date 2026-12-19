@@ -1,6 +1,10 @@
 #include "pho_prim.h"
 #include <cmath>
 #include <random>
+#include <limits>
+#include <iomanip>
+#include <locale>
+#include <sstream>
 
 namespace pho {
 
@@ -9,34 +13,87 @@ static bool both_int(const Value& a, const Value& b) {
     return a.is_integer() && b.is_integer();
 }
 
+// The calculator accepts user input. Report overflow on the error pin.
+static PrimResult arithmetic(const std::vector<Value>& in, char op) {
+    if (in.size() != 2 || !in[0].is_numeric() || !in[1].is_numeric())
+        return PrimResult::fail_with(Value::error(std::string(1, op) + " requires two numbers"));
+    if (op == '/' && in[1].as_number() == 0)
+        return PrimResult::fail_with(Value::error("division by zero"));
+
+    if (both_int(in[0], in[1])) {
+        int64_t a = in[0].as_integer(), b = in[1].as_integer();
+        constexpr auto lo = std::numeric_limits<int64_t>::min();
+        constexpr auto hi = std::numeric_limits<int64_t>::max();
+        auto overflow = [] { return PrimResult::fail_with(Value::error("integer overflow")); };
+        switch (op) {
+            case '+':
+                if ((b > 0 && a > hi - b) || (b < 0 && a < lo - b)) return overflow();
+                return PrimResult::success(Value::integer(a + b));
+            case '-':
+                if ((b > 0 && a < lo + b) || (b < 0 && a > hi + b)) return overflow();
+                return PrimResult::success(Value::integer(a - b));
+            case '*':
+                if (a > 0 && (b > hi / a || b < lo / a)) return overflow();
+                if (a < 0 && ((b > 0 && a < lo / b) || (b < 0 && a < hi / b))) return overflow();
+                return PrimResult::success(Value::integer(a * b));
+            case '/':
+                if (a == lo && b == -1) return overflow();
+                if (a % b == 0) return PrimResult::success(Value::integer(a / b));
+                break;
+        }
+    }
+
+    double a = in[0].as_number(), b = in[1].as_number();
+    double result;
+    switch (op) {
+        case '+': result = a + b; break;
+        case '-': result = a - b; break;
+        case '*': result = a * b; break;
+        default: result = a / b; break;
+    }
+    if (!std::isfinite(result)) return PrimResult::fail_with(Value::error("numeric overflow"));
+    return PrimResult::success(Value::real(result));
+}
+
+// Split a number into decimal digits and the exponent of the first digit.
+// Use decimal half-up rounding for the requested precision.
+static PrimResult decimal_digits(const std::vector<Value>& in) {
+    if (in.size() != 2 || !in[0].is_numeric() || !in[1].is_integer() ||
+        in[1].as_integer() < 1 || in[1].as_integer() > 14 || !std::isfinite(in[0].as_number())) {
+        return PrimResult::fail_with(Value::error("decimal-digits needs a finite number and 1 to 14 digits"));
+    }
+    const double number = in[0].as_number();
+    const size_t count = static_cast<size_t>(in[1].as_integer());
+    std::ostringstream stream;
+    stream.imbue(std::locale::classic());
+    stream << std::scientific << std::setprecision(14) << std::abs(number);
+    const std::string text = stream.str();
+    int order = std::stoi(text.substr(text.find('e') + 1));
+    std::string digits = text.substr(0, 1) + text.substr(2, 14);
+    const bool increment = digits[count] >= '5';
+    digits.resize(count);
+    if (increment) {
+        auto pos = digits.find_last_not_of('9');
+        if (pos == std::string::npos) {
+            digits = "1" + std::string(count - 1, '0');
+            ++order;
+        } else {
+            ++digits[pos];
+            digits.replace(pos + 1, count - pos - 1, count - pos - 1, '0');
+        }
+    }
+    return PrimResult::success({Value::string(digits), Value::integer(order)});
+}
+
 void register_arith_prims() {
     auto& reg = PrimitiveRegistry::instance();
+    reg.register_prim("decimal-digits", 2, 2, decimal_digits);
 
-    reg.register_prim("+", 2, 1, [](const std::vector<Value>& in) -> PrimResult {
-        if (both_int(in[0], in[1]))
-            return PrimResult::success(Value::integer(in[0].as_integer() + in[1].as_integer()));
-        return PrimResult::success(Value::real(in[0].as_number() + in[1].as_number()));
-    });
-
-    reg.register_prim("-", 2, 1, [](const std::vector<Value>& in) -> PrimResult {
-        if (both_int(in[0], in[1]))
-            return PrimResult::success(Value::integer(in[0].as_integer() - in[1].as_integer()));
-        return PrimResult::success(Value::real(in[0].as_number() - in[1].as_number()));
-    });
-
-    reg.register_prim("*", 2, 1, [](const std::vector<Value>& in) -> PrimResult {
-        if (both_int(in[0], in[1]))
-            return PrimResult::success(Value::integer(in[0].as_integer() * in[1].as_integer()));
-        return PrimResult::success(Value::real(in[0].as_number() * in[1].as_number()));
-    });
-
-    reg.register_prim("/", 2, 1, [](const std::vector<Value>& in) -> PrimResult {
-        double b = in[1].as_number();
-        if (b == 0.0) return PrimResult::fail_with(Value::error("division by zero"));
-        if (both_int(in[0], in[1]) && in[0].as_integer() % in[1].as_integer() == 0)
-            return PrimResult::success(Value::integer(in[0].as_integer() / in[1].as_integer()));
-        return PrimResult::success(Value::real(in[0].as_number() / b));
-    });
+    for (char op : std::string("+-*/")) {
+        reg.register_prim(std::string(1, op), 2, 1, [op](const std::vector<Value>& in) {
+            return arithmetic(in, op);
+        });
+    }
 
     reg.register_prim("div-mod", 2, 2, [](const std::vector<Value>& in) -> PrimResult {
         if (!in[0].is_integer() || !in[1].is_integer())

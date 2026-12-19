@@ -1,5 +1,4 @@
-// Test harness: load a .phograph.json file, run "main", report result.
-// Usage: ./test_harness <path.json>
+// Run a Phograph example and report its outputs, console text, and frames.
 
 #include "pho_value.h"
 #include "pho_graph.h"
@@ -10,24 +9,46 @@
 #include <sstream>
 #include <iostream>
 #include <string>
+#include <vector>
 
 // Console capture
 static std::string g_console;
+static std::vector<uint8_t> g_frame;
+static int32_t g_width = 0, g_height = 0;
+static size_t g_frames = 0;
 namespace pho {
 void pho_console_write(const std::string& text) {
     g_console += text;
 }
 void pho_display_blit(const uint8_t* data, int32_t w, int32_t h) {
-    // Just record that display was produced
     if (data && w > 0 && h > 0) {
-        g_console += "[canvas " + std::to_string(w) + "x" + std::to_string(h) + " rendered]\n";
+        g_frame.assign(data, data + static_cast<size_t>(w) * h * 4);
+        g_width = w;
+        g_height = h;
+        ++g_frames;
     }
 }
 }
 
+// Keep the real tone generator. Replace only the audio device.
+static void use_silent_audio() {
+    using namespace pho;
+    auto& registry = PrimitiveRegistry::instance();
+    static bool started = false;
+    registry.register_prim("sound-init", 2, 1, [](const std::vector<Value>& in) {
+        started = in[0].is_integer() && in[0].as_integer() == 22050 &&
+                  in[1].is_boolean() && !in[1].as_boolean();
+        return PrimResult::success(Value::boolean(started));
+    });
+    registry.register_prim("sound-play", 1, 1, [](const std::vector<Value>& in) {
+        if (!started || !in[0].is_data()) return PrimResult::fail();
+        return PrimResult::success(Value::integer(in[0].as_data()->length()));
+    });
+}
+
 int main(int argc, char** argv) {
     if (argc < 2) {
-        std::cerr << "Usage: test_harness <file.json>\n";
+        std::cerr << "Usage: test_harness <file.json> [--frame path] [--http-body text] [--silent]\n";
         return 1;
     }
 
@@ -44,6 +65,26 @@ int main(int argc, char** argv) {
 
     // Register all primitives
     pho::register_all_prims();
+    std::string frame_path;
+    for (int i = 2; i < argc; ++i) {
+        std::string option = argv[i];
+        if (option == "--frame" && i + 1 < argc) {
+            frame_path = argv[++i];
+        } else if (option == "--silent") {
+            use_silent_audio();
+        } else if (option == "--http-body" && i + 1 < argc) {
+            using namespace pho;
+            std::string body = argv[++i];
+            PrimitiveRegistry::instance().register_prim("http-get", 1, 1, [body](const std::vector<Value>& in) {
+                if (!in[0].is_string() || in[0].as_string()->str() != "https://example.com/")
+                    return PrimResult::fail();
+                return PrimResult::success(Value::string(body));
+            });
+        } else {
+            std::cerr << "Invalid option or missing argument: " << option << "\n";
+            return 1;
+        }
+    }
 
     // Load project
     pho::Project project;
@@ -106,12 +147,18 @@ int main(int argc, char** argv) {
         if (g_console.back() != '\n') std::cout << "\n";
     }
 
-    // Game loops hit max iterations by design — treat as PASS if frames rendered
-    bool is_game_loop = result.status == pho::EvalStatus::Error
-        && result.err_val.to_display_string().find("loop exceeded") != std::string::npos
-        && g_console.find("[canvas") != std::string::npos;
+    if (g_frames) {
+        std::cout << "CANVAS: " << g_width << "x" << g_height << " frames=" << g_frames << "\n";
+        if (!frame_path.empty()) {
+            std::ofstream out(frame_path, std::ios::binary);
+            if (!out.write(reinterpret_cast<const char*>(g_frame.data()), g_frame.size())) {
+                std::cerr << "Cannot write frame to " << frame_path << "\n";
+                return 1;
+            }
+        }
+    }
 
-    if (result.status == pho::EvalStatus::Success || is_game_loop) {
+    if (result.status == pho::EvalStatus::Success) {
         std::cout << "PASS\n";
         return 0;
     } else {

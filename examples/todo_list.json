@@ -565,6 +565,20 @@
                   "target_node": 17,
                   "target_pin": 0,
                   "name": "[ ] Code"
+                },
+                {
+                  "source_node": 7,
+                  "source_pin": 0,
+                  "target_node": 12,
+                  "target_pin": 0,
+                  "is_execution": true
+                },
+                {
+                  "source_node": 12,
+                  "source_pin": 0,
+                  "target_node": 17,
+                  "target_pin": 0,
+                  "is_execution": true
                 }
               ],
               "input_bar_id": 1,

@@ -15,7 +15,7 @@
       "name": "file-write-text",
       "num_inputs": 2,
       "num_outputs": 1,
-      "description": "Write a string to a text file (creates or overwrites). Inputs: file path, content. Output: file path on success."
+      "description": "Write text to a file. Return true if the write succeeds."
     },
     {
       "name": "file-append-text",
@@ -78,10 +78,16 @@
       "description": "Create a directory (and parents if needed). Input: directory path. Output: path on success."
     },
     {
-      "name": "path-join",
-      "num_inputs": 2,
+      "name": "temp-dir",
+      "num_inputs": 0,
       "num_outputs": 1,
-      "description": "Join two path components with the platform path separator. Inputs: base path, child path."
+      "description": "Return the path to the temporary directory."
+    },
+    {
+      "name": "path-join",
+      "num_inputs": 1,
+      "num_outputs": 1,
+      "description": "Join a list of path components with a slash."
     },
     {
       "name": "path-extension",

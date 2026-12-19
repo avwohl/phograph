@@ -1,0 +1,36 @@
+{
+  "name": "Map a List",
+  "sections": [
+    {
+      "name": "Main",
+      "methods": [
+        {
+          "name": "main",
+          "num_inputs": 0,
+          "num_outputs": 1,
+          "output_names": [
+            "shifted"
+          ],
+          "cases": [
+            {
+              "nodes": [
+                {"id": 1, "type": "input_bar", "num_inputs": 0, "num_outputs": 0},
+                {"id": 2, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": [1, 2, 3], "output_names": ["numbers"]},
+                {"id": 3, "type": "constant", "num_inputs": 0, "num_outputs": 1, "value": 10, "output_names": ["offset"]},
+                {"id": 4, "type": "primitive", "num_inputs": 2, "num_outputs": 1, "name": "+", "annotation": "listMap", "output_names": ["shifted"]},
+                {"id": 5, "type": "output_bar", "num_inputs": 1, "num_outputs": 0, "input_names": ["shifted"]}
+              ],
+              "wires": [
+                {"source_node": 2, "source_pin": 0, "target_node": 4, "target_pin": 0},
+                {"source_node": 3, "source_pin": 0, "target_node": 4, "target_pin": 1},
+                {"source_node": 4, "source_pin": 0, "target_node": 5, "target_pin": 0}
+              ],
+              "input_bar_id": 1,
+              "output_bar_id": 5
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

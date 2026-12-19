@@ -915,6 +915,25 @@ static void test_list_map_annotation() {
     assert(out->at(1).as_integer() == 12);
     assert(out->at(2).as_integer() == 13);
 
+    auto& graph = proj.sections[0].methods[0].cases[0];
+    auto node = [&](NodeId id) -> Node& {
+        for (auto& n : graph.nodes) if (n.id == id) return n;
+        std::abort();
+    };
+    node(list_id).constant_value = Value::list(std::vector<Value>{});
+    result = eval.call_method(proj, "test_list_map", {});
+    assert(result.status == EvalStatus::Success && result.outputs[0].as_list()->empty());
+    node(c10_id).constant_value = Value::list({Value::integer(1)});
+    result = eval.call_method(proj, "test_list_map", {});
+    assert(result.status == EvalStatus::Success && result.outputs[0].as_list()->empty());
+
+    node(add_id).name = "/";
+    node(list_id).constant_value = Value::list({Value::integer(6), Value::integer(7)});
+    node(c10_id).constant_value = Value::list({Value::integer(2), Value::integer(0)});
+    result = eval.call_method(proj, "test_list_map", {});
+    assert(result.status == EvalStatus::Error);
+    assert(result.err_val.as_error()->message() == "division by zero");
+
     printf("OK\n");
 }
 

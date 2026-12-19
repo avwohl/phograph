@@ -27,47 +27,66 @@
                     "value": "Hello"
                   },
                   "output_names": [
-                    "str"
+                    "text"
                   ]
                 },
                 {
                   "id": 3,
                   "type": "primitive",
-                  "name": "length",
+                  "name": "to-codepoints",
                   "num_inputs": 1,
                   "num_outputs": 1,
                   "input_names": [
-                    "str"
+                    "text"
                   ],
                   "output_names": [
-                    "len"
+                    "codes"
                   ]
                 },
                 {
                   "id": 4,
                   "type": "primitive",
-                  "name": "log",
+                  "name": "reverse",
                   "num_inputs": 1,
-                  "num_outputs": 0,
+                  "num_outputs": 1,
                   "input_names": [
-                    "value"
+                    "codes"
+                  ],
+                  "output_names": [
+                    "reversed"
                   ]
                 },
                 {
                   "id": 5,
                   "type": "primitive",
-                  "name": "log",
+                  "name": "from-codepoints",
                   "num_inputs": 1,
-                  "num_outputs": 0,
+                  "num_outputs": 1,
                   "input_names": [
-                    "value"
+                    "codes"
+                  ],
+                  "output_names": [
+                    "text"
                   ]
                 },
                 {
                   "id": 6,
+                  "type": "primitive",
+                  "name": "log",
+                  "num_inputs": 1,
+                  "num_outputs": 0,
+                  "input_names": [
+                    "text"
+                  ]
+                },
+                {
+                  "id": 7,
                   "type": "output_bar",
-                  "num_inputs": 0,
-                  "num_outputs": 0
+                  "num_inputs": 1,
+                  "num_outputs": 0,
+                  "input_names": [
+                    "reversed text"
+                  ]
                 }
               ],
               "wires": [
@@ -75,26 +94,36 @@
                   "source_node": 2,
                   "source_pin": 0,
                   "target_node": 3,
-                  "target_pin": 0,
-                  "name": "str"
-                },
-                {
-                  "source_node": 2,
-                  "source_pin": 0,
-                  "target_node": 4,
-                  "target_pin": 0,
-                  "name": "str"
+                  "target_pin": 0
                 },
                 {
                   "source_node": 3,
                   "source_pin": 0,
+                  "target_node": 4,
+                  "target_pin": 0
+                },
+                {
+                  "source_node": 4,
+                  "source_pin": 0,
                   "target_node": 5,
+                  "target_pin": 0
+                },
+                {
+                  "source_node": 5,
+                  "source_pin": 0,
+                  "target_node": 6,
+                  "target_pin": 0
+                },
+                {
+                  "source_node": 5,
+                  "source_pin": 0,
+                  "target_node": 7,
                   "target_pin": 0,
-                  "name": "len"
+                  "name": "reversed text"
                 }
               ],
               "input_bar_id": 1,
-              "output_bar_id": 6
+              "output_bar_id": 7
             }
           ]
         }

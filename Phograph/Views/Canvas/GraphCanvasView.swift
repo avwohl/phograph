@@ -6,6 +6,7 @@ struct GraphCanvasView: View {
     @ObservedObject var viewModel: IDEViewModel
     @StateObject private var editor = GraphEditorViewModel()
     @State private var canvasSize: CGSize = .zero
+    @State private var autoFit = true
 
     /// Tracks the UIView backing this canvas for coordinate conversion
     @State private var canvasUIView: UIView?
@@ -14,8 +15,8 @@ struct GraphCanvasView: View {
     @State private var consoleHeight: CGFloat = 80
 
     var body: some View {
-        GeometryReader { geo in
-            VStack(spacing: 0) {
+        VStack(spacing: 0) {
+            GeometryReader { geo in
                 ZStack {
                     // White background
                     Color.white
@@ -26,6 +27,7 @@ struct GraphCanvasView: View {
 
                     // Graph content (scrollable via pan + zoom)
                     graphContent
+                        .coordinateSpace(name: "graph")
                         .scaleEffect(editor.zoomScale, anchor: .topLeading)
                         .offset(x: editor.panOffset.x, y: editor.panOffset.y)
 
@@ -65,53 +67,51 @@ struct GraphCanvasView: View {
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .clipped()
-
-                // Console overlay at bottom
-                if viewModel.showConsole && !viewModel.consoleOutput.isEmpty {
-                    consolePanel
-                }
-            }
-            .background(CanvasUIViewFinder(uiView: $canvasUIView))
-            .gesture(panGesture)
-            .contextMenu { contextMenuContent }
-            .onAppear {
-                canvasSize = geo.size
-                editor.graph = viewModel.currentGraph
-                DispatchQueue.main.async {
+                .background(CanvasUIViewFinder(uiView: $canvasUIView))
+                .gesture(panGesture)
+                .contextMenu { contextMenuContent }
+                .onAppear {
                     canvasSize = geo.size
-                    centerGraph(in: geo.size)
+                    displayGraph(in: geo.size)
+                }
+                .onChange(of: viewModel.currentGraph.map(ObjectIdentifier.init)) { _ in
+                    displayGraph(in: geo.size)
+                }
+                .onChange(of: geo.size) { newSize in
+                    canvasSize = newSize
+                    if autoFit {
+                        centerGraph(in: newSize)
+                        syncPanStart()
+                    }
+                }
+                .onChange(of: viewModel.zoomRequest) { request in
+                    guard let request else { return }
+                    let center = CGPoint(x: canvasSize.width / 2, y: canvasSize.height / 2)
+                    autoFit = request == .fitToWindow
+                    switch request {
+                    case .zoomIn:
+                        editor.zoom(by: 1.25, anchor: center)
+                    case .zoomOut:
+                        editor.zoom(by: 0.8, anchor: center)
+                    case .fitToWindow:
+                        editor.zoomToFit(canvasSize: canvasSize)
+                    }
                     syncPanStart()
+                    viewModel.zoomRequest = nil
                 }
             }
-            .onDisappear {
-            }
-            .onChange(of: viewModel.currentGraph?.methodName) { _ in
-                editor.graph = viewModel.currentGraph
-                DispatchQueue.main.async {
-                    centerGraph(in: geo.size)
-                    syncPanStart()
-                }
-            }
-            .onChange(of: geo.size) { newSize in
-                canvasSize = newSize
-                centerGraph(in: newSize)
-                syncPanStart()
-            }
-            .onChange(of: viewModel.zoomRequest) { request in
-                guard let request = request else { return }
-                let center = CGPoint(x: canvasSize.width / 2, y: canvasSize.height / 2)
-                switch request {
-                case .zoomIn:
-                    editor.zoom(by: 1.25, anchor: center)
-                case .zoomOut:
-                    editor.zoom(by: 0.8, anchor: center)
-                case .fitToWindow:
-                    editor.zoomToFit(canvasSize: canvasSize)
-                }
-                syncPanStart()
-                viewModel.zoomRequest = nil
+
+            if viewModel.showConsole && !viewModel.consoleOutput.isEmpty {
+                consolePanel
             }
         }
+    }
+
+    private func displayGraph(in size: CGSize) {
+        editor.graph = viewModel.currentGraph
+        autoFit = true
+        centerGraph(in: size)
+        syncPanStart()
     }
 
     // MARK: - Case Navigation Bar
@@ -135,6 +135,7 @@ struct GraphCanvasView: View {
                     Image(systemName: "chevron.left")
                         .font(.caption2)
                 }
+                .accessibilityLabel("Previous case")
                 .disabled(viewModel.selectedCaseIndex <= 0)
                 Text("Case \(viewModel.selectedCaseIndex + 1) of \(method.caseCount)")
                     .font(.caption)
@@ -143,7 +144,26 @@ struct GraphCanvasView: View {
                     Image(systemName: "chevron.right")
                         .font(.caption2)
                 }
+                .accessibilityLabel("Next case")
                 .disabled(viewModel.selectedCaseIndex >= method.caseCount - 1)
+                if method.casesRaw.contains(where: { $0["name"] != nil }) {
+                    Menu {
+                        ForEach(method.casesRaw.indices, id: \.self) { index in
+                            let name = method.casesRaw[index]["name"] as? String ?? "Default"
+                            Button("\(index + 1). \(name)") {
+                                viewModel.selectMethod(method, caseIndex: index)
+                            }
+                        }
+                    } label: {
+                        let index = viewModel.selectedCaseIndex
+                        if method.casesRaw.indices.contains(index) {
+                            Label(method.casesRaw[index]["name"] as? String ?? "Default",
+                                  systemImage: "list.bullet")
+                                .font(.caption).lineLimit(1)
+                        }
+                    }
+                    .accessibilityIdentifier("graph.cases")
+                }
             }
 
             Spacer()
@@ -246,6 +266,7 @@ struct GraphCanvasView: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     Text(viewModel.consoleOutput)
+                        .accessibilityIdentifier("console.output")
                         .font(.system(.caption, design: .monospaced))
                         .foregroundColor(.white)
                         .padding(8)
@@ -279,7 +300,7 @@ struct GraphCanvasView: View {
 
         let scaleX = (size.width - margin * 2) / max(graphW, 1)
         let scaleY = (size.height - margin * 2) / max(graphH, 1)
-        let scale = max(min(min(scaleX, scaleY), 1.0), 0.6)
+        let scale = max(min(min(scaleX, scaleY), 1.0), 0.1)
 
         let offsetX = (size.width - graphW * scale) / 2 - minX * scale + margin / 2
         let offsetY = (size.height - graphH * scale) / 2 - minY * scale + margin / 2
@@ -342,6 +363,7 @@ struct GraphCanvasView: View {
                     Spacer().frame(height: Self.pinRadius)
                 }
                 Text(node.label)
+                    .accessibilityIdentifier("node.\(node.engineNodeId)")
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundColor(colors.headerText)
                     .lineLimit(1)
@@ -377,6 +399,9 @@ struct GraphCanvasView: View {
                     fill: Color(red: 0.2, green: 0.5, blue: 0.9),
                     hasWire: viewModel.currentGraph?.wireToInput(nodeId: node.id, pinIndex: i) != nil
                 )
+                .accessibilityElement()
+                .accessibilityLabel("\(node.label) input \(pin.name)")
+                .accessibilityIdentifier("node.\(node.engineNodeId).input.\(i)")
                 .position(x: px, y: 0)
             }
 
@@ -387,6 +412,9 @@ struct GraphCanvasView: View {
                     fill: Color(red: 0.9, green: 0.3, blue: 0.2),
                     hasWire: true // output pins always look active
                 )
+                .accessibilityElement()
+                .accessibilityLabel("\(node.label) output \(pin.name)")
+                .accessibilityIdentifier("node.\(node.engineNodeId).output.\(i)")
                 .position(x: px, y: node.height)
             }
 
@@ -400,59 +428,23 @@ struct GraphCanvasView: View {
         .shadow(color: .black.opacity(0.15), radius: 2, x: 0, y: 1)
         .position(x: node.x + node.width / 2, y: node.y + node.height / 2)
         .gesture(
-            DragGesture(minimumDistance: 3)
+            DragGesture(minimumDistance: 3, coordinateSpace: .named("graph"))
                 .onChanged { value in
                     if !editor.isDraggingNode && !editor.isDraggingWire {
-                        // First drag movement — decide: pin drag or node drag?
-                        let start = value.startLocation // in node-local coords (0,0 = top-left)
-
-                        // Check output pins (bottom edge)
-                        for (i, _) in node.outputPins.enumerated() {
-                            let pinLocalPos = CGPoint(
-                                x: pinX(index: i, count: node.outputPins.count, nodeWidth: node.width),
-                                y: node.height
-                            )
-                            if hypot(start.x - pinLocalPos.x, start.y - pinLocalPos.y) < Self.pinHitRadius {
-                                let graphPos = CGPoint(x: node.x + pinLocalPos.x, y: node.y + pinLocalPos.y)
-                                editor.beginWireDragFromOutput(nodeId: node.id, pinIndex: i, graphPos: graphPos)
-                                return
-                            }
-                        }
-
-                        // Check input pins (top edge) — detach existing wire if any
-                        for (i, _) in node.inputPins.enumerated() {
-                            let pinLocalPos = CGPoint(
-                                x: pinX(index: i, count: node.inputPins.count, nodeWidth: node.width),
-                                y: 0
-                            )
-                            if hypot(start.x - pinLocalPos.x, start.y - pinLocalPos.y) < Self.pinHitRadius {
-                                let graphPos = CGPoint(x: node.x + pinLocalPos.x, y: node.y + pinLocalPos.y)
-                                if editor.detachAndDragFromInput(nodeId: node.id, pinIndex: i, graphPos: graphPos) {
-                                    return
-                                }
-                                // No wire to detach — could start a new wire from input (drag upward)
-                                // For now, fall through to node drag
-                            }
-                        }
-
-                        // Not near a pin → node drag
-                        let graphPt = editor.screenToGraph(value.location)
-                        editor.beginNodeDrag(nodeId: node.id, at: graphPt)
+                        beginDrag(on: node, at: value.startLocation)
                     }
-
                     if editor.isDraggingWire {
-                        // Convert drag location from node-local to graph coords
-                        let graphPt = CGPoint(x: node.x + value.location.x, y: node.y + value.location.y)
-                        editor.updateWireDragGraph(to: graphPt)
-                    } else if editor.isDraggingNode {
-                        let graphPt = editor.screenToGraph(value.location)
-                        editor.updateNodeDrag(to: graphPt)
+                        editor.updateWireDragGraph(to: value.location)
+                    } else {
+                        editor.updateNodeDrag(to: value.location)
                     }
                 }
-                .onEnded { _ in
+                .onEnded { value in
                     if editor.isDraggingWire {
+                        editor.updateWireDragGraph(to: value.location)
                         editor.endWireDragAndConnect()
                     } else {
+                        editor.updateNodeDrag(to: value.location)
                         editor.endNodeDrag()
                     }
                 }
@@ -460,6 +452,29 @@ struct GraphCanvasView: View {
         .onTapGesture {
             viewModel.currentGraph?.selectNode(id: node.id)
         }
+    }
+
+    // Use graph coordinates for the pointer and the pins at every zoom level.
+    private func beginDrag(on node: GraphNodeModel, at start: CGPoint) {
+        for i in node.outputPins.indices {
+            let x = node.x + pinX(index: i, count: node.outputPins.count, nodeWidth: node.width)
+            let pin = CGPoint(x: x, y: node.y + node.height)
+            if hypot(start.x - pin.x, start.y - pin.y) < Self.pinHitRadius {
+                editor.beginWireDragFromOutput(nodeId: node.id, pinIndex: i, graphPos: pin)
+                return
+            }
+        }
+
+        for i in node.inputPins.indices {
+            let x = node.x + pinX(index: i, count: node.inputPins.count, nodeWidth: node.width)
+            let pin = CGPoint(x: x, y: node.y)
+            if hypot(start.x - pin.x, start.y - pin.y) < Self.pinHitRadius,
+               editor.detachAndDragFromInput(nodeId: node.id, pinIndex: i, graphPos: pin) {
+                return
+            }
+        }
+
+        editor.beginNodeDrag(nodeId: node.id, at: start)
     }
 
     /// Pin circle with larger invisible hit area
@@ -515,6 +530,8 @@ struct GraphCanvasView: View {
             return ("ellipsis", .purple)
         case .partition:
             return ("arrow.triangle.branch", .orange)
+        case .handleError:
+            return ("exclamationmark", .red)
         case .inject:
             return ("arrow.right.circle", .teal)
         case .nextCaseOnFailure, .nextCaseOnSuccess:
@@ -743,6 +760,7 @@ struct GraphCanvasView: View {
         DragGesture(minimumDistance: 5)
             .onChanged { value in
                 if value.translation == .zero { return }
+                autoFit = false
                 let newOffset = CGPoint(
                     x: panStart.x + value.translation.width,
                     y: panStart.y + value.translation.height
@@ -776,15 +794,15 @@ struct GraphCanvasView: View {
             Button("and") { insertPrimitive(name: "and", inputs: 2, outputs: 1) }
             Button("or") { insertPrimitive(name: "or", inputs: 2, outputs: 1) }
             Button("not") { insertPrimitive(name: "not", inputs: 1, outputs: 1) }
-            Button("if") { insertPrimitive(name: "if", inputs: 3, outputs: 1) }
+            Button("if-else") { insertPrimitive(name: "if-else", inputs: 3, outputs: 1) }
         }
         Menu("String") {
-            ForEach(["concat", "length", "to-string", "split", "trim", "replace"], id: \.self) { name in
+            ForEach(["concat", "length", "to-string", "string-split", "string-trim", "string-replace"], id: \.self) { name in
                 Button(name) { insertPrimitive(name: name, inputs: 2, outputs: 1) }
             }
         }
         Menu("List") {
-            ForEach(["get-nth", "append", "sort", "empty?", "length", "map", "filter"], id: \.self) { name in
+            ForEach(["get-nth", "append", "sort", "empty?", "length", "map", "filter", "reduce", "method-ref", "call"], id: \.self) { name in
                 Button(name) { insertPrimitive(name: name, inputs: 2, outputs: 1) }
             }
         }
@@ -859,6 +877,9 @@ struct GraphCanvasView: View {
         guard let graph = viewModel.currentGraph else { return }
         let pt = insertionPoint
         let node = GraphNodeModel(x: pt.x - 80, y: pt.y - 20, label: name, nodeType: "primitive")
+        let pins = viewModel.bridge.pinCounts(forPrimitive: name)
+        let inputs = pins?[0].intValue ?? inputs
+        let outputs = pins?[1].intValue ?? outputs
         for i in 0..<inputs {
             node.inputPins.append(PinModel(name: "in\(i)", index: i))
         }

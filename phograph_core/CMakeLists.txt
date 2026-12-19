@@ -64,6 +64,7 @@ if(APPLE)
     find_library(AUDIOTOOLBOX_LIB AudioToolbox)
     find_library(COREMIDI_LIB CoreMIDI)
     find_library(COREGRAPHICS_LIB CoreGraphics)
+    find_library(CORETEXT_LIB CoreText)
     find_library(IMAGEIO_LIB ImageIO)
     find_library(CORESERVICES_LIB CoreServices)
     find_library(SECURITY_LIB Security)
@@ -73,6 +74,7 @@ if(APPLE)
         ${AUDIOTOOLBOX_LIB}
         ${COREMIDI_LIB}
         ${COREGRAPHICS_LIB}
+        ${CORETEXT_LIB}
         ${IMAGEIO_LIB}
         ${CORESERVICES_LIB}
         ${SECURITY_LIB}
@@ -82,6 +84,10 @@ endif()
 
 # Tests
 enable_testing()
+
+add_executable(test_hp25 tests/test_hp25.cc)
+target_link_libraries(test_hp25 phograph_core)
+add_test(NAME test_hp25 COMMAND test_hp25 ${CMAKE_CURRENT_SOURCE_DIR}/../examples/hp25.json)
 
 add_executable(test_eval tests/test_eval.cc)
 target_link_libraries(test_eval phograph_core)
@@ -134,3 +140,14 @@ add_test(NAME test_comprehensive COMMAND test_comprehensive)
 add_executable(test_phase11_28 tests/test_phase11_28.cc)
 target_link_libraries(test_phase11_28 phograph_core)
 add_test(NAME test_phase11_28 COMMAND test_phase11_28)
+
+# The catalog includes examples that use Apple libraries.
+if(APPLE)
+    add_executable(test_harness ../test_harness.cc)
+    target_link_libraries(test_harness phograph_core)
+    find_package(Python3 COMPONENTS Interpreter QUIET)
+    if(Python3_Interpreter_FOUND)
+        add_test(NAME test_examples COMMAND ${Python3_EXECUTABLE}
+            ${CMAKE_CURRENT_SOURCE_DIR}/../test_examples.py --harness $<TARGET_FILE:test_harness>)
+    endif()
+endif()

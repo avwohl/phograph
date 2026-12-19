@@ -1,5 +1,6 @@
 #import "PhographBridge.h"
 #include "pho_bridge.h"
+#include "pho_prim.h"
 #include <string>
 
 static BOOL sPrimsInitialized = NO;
@@ -25,6 +26,12 @@ static BOOL sPrimsInitialized = NO;
         pho_engine_destroy(_engine);
         _engine = nil;
     }
+}
+
+- (nullable NSArray<NSNumber *> *)pinCountsForPrimitive:(NSString *)name {
+    auto* prim = pho::PrimitiveRegistry::instance().find(name.UTF8String);
+    if (!prim) return nil;
+    return @[@(prim->num_inputs), @(prim->num_outputs)];
 }
 
 - (BOOL)loadProjectJSON:(NSString *)json error:(NSError **)error {

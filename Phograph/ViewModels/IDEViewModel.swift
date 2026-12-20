@@ -670,18 +670,7 @@ class IDEViewModel: ObservableObject {
 
     /// Get all primitive names for fuzzy finder (built-in + library)
     func allPrimitiveNames() -> [String] {
-        var names: [String] = [
-            "+", "-", "*", "/", "=", "<", ">", "<=", ">=", "!=",
-            "and", "or", "not",
-            "concat", "length", "to-string",
-            "get-nth", "append", "sort", "empty?",
-            "dict-create", "dict-get", "dict-set",
-            "if-else", "log", "inspect",
-            "map", "filter", "reduce", "method-ref", "call", "error?", "error-message",
-            "shape-rect", "shape-oval", "shape-group", "shape-text", "shape-set-font",
-            "shape-set-fill", "shape-add-child",
-            "create-canvas", "canvas-render",
-        ]
+        var names = bridge.primitiveNames
         // Append library primitives
         for lib in libraryManager.libraries {
             for prim in lib.manifest.primitives {

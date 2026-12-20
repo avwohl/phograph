@@ -23,11 +23,8 @@ diagnostics as well as compilation.
 
 ### Libraries and input devices
 
-The library tests compare the examples with the manifests.
-Of the 136 names in the manifests, nine do not appear in the C++ registry.
-Nine other entries have different pin counts.
-For example, the net manifest gives `http-post` two inputs.
-The [implementation](../phograph_core/src/pho_prim_net.cc) requires three.
+The [library tests](../tests/test_libraries.py) now check the names and pin counts of all 136 entries against the engine.
+CTest runs this check on Mac and Windows.
 
 [Pointer input](../phograph_core/src/pho_prim_input.cc) always returns
 `(0 0)`. The [canvas view](../Phograph/Views/Canvas/CanvasOutputView.swift)

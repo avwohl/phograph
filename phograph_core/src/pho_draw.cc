@@ -3,6 +3,8 @@
 #include <algorithm>
 #ifdef __APPLE__
 #include <CoreText/CoreText.h>
+#elif defined(_WIN32)
+#include "pho_windows.h"
 #endif
 
 namespace pho {
@@ -213,7 +215,7 @@ void DrawContext::stroke_oval(float cx, float cy, float rx, float ry, Color c, f
     }
 }
 
-#ifdef __APPLE__
+#if defined(__APPLE__) || defined(_WIN32)
 // Draw a single line into an alpha mask. Use the same color blending as other shapes.
 static void draw_text(DrawContext& target, const Shape& shape, float x, float y,
                       float width, float height, Color fill) {
@@ -224,6 +226,8 @@ static void draw_text(DrawContext& target, const Shape& shape, float x, float y,
     int h = std::min(target.height(), static_cast<int>(std::ceil(y + height))) - top;
     if (w <= 0 || h <= 0) return;
 
+    std::vector<uint8_t> mask(static_cast<size_t>(w) * h);
+#ifdef __APPLE__
     CFStringRef text = CFStringCreateWithCString(nullptr, shape.text.c_str(), kCFStringEncodingUTF8);
     if (!text) return;
     CFStringRef family = CFStringCreateWithCString(nullptr, shape.font_name.c_str(), kCFStringEncodingUTF8);
@@ -235,7 +239,6 @@ static void draw_text(DrawContext& target, const Shape& shape, float x, float y,
         &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
     CFAttributedStringRef string = CFAttributedStringCreate(nullptr, text, attributes);
     CTLineRef line = CTLineCreateWithAttributedString(string);
-    std::vector<uint8_t> mask(static_cast<size_t>(w) * h);
     CGContextRef ctx = CGBitmapContextCreate(mask.data(), w, h, 8, w, nullptr, kCGImageAlphaOnly);
     if (ctx) {
         CGFloat ascent = 0, descent = 0;
@@ -244,19 +247,55 @@ static void draw_text(DrawContext& target, const Shape& shape, float x, float y,
         CGContextSetTextPosition(ctx, x - left, top + h - baseline);
         CTLineDraw(line, ctx);
         CGContextRelease(ctx);
-        for (int row = 0; row < h; ++row) {
-            for (int col = 0; col < w; ++col) {
-                Color pixel = fill;
-                pixel.a *= mask[row * w + col] / 255.0f;
-                target.set_pixel(left + col, top + row, pixel);
-            }
-        }
     }
     CFRelease(line);
     CFRelease(string);
     CFRelease(attributes);
     CFRelease(font);
     CFRelease(text);
+#elif defined(_WIN32)
+    // Draw white text on a black bitmap. Each gray value is an opacity.
+    HDC dc = CreateCompatibleDC(nullptr);
+    if (!dc) return;
+    BITMAPINFO info{};
+    info.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+    info.bmiHeader.biWidth = w;
+    info.bmiHeader.biHeight = -h;
+    info.bmiHeader.biPlanes = 1;
+    info.bmiHeader.biBitCount = 32;
+    void* bits = nullptr;
+    HBITMAP image = CreateDIBSection(dc, &info, DIB_RGB_COLORS, &bits, nullptr, 0);
+    auto family = utf8_to_utf16(shape.font_name.c_str());
+    HFONT font = CreateFontW(-static_cast<int>(std::round(shape.font_size)), 0, 0, 0,
+        FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
+        CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY, DEFAULT_PITCH, family.c_str());
+    if (image && font) {
+        auto old_image = SelectObject(dc, image);
+        auto old_font = SelectObject(dc, font);
+        PatBlt(dc, 0, 0, w, h, BLACKNESS);
+        SetBkMode(dc, TRANSPARENT);
+        SetTextColor(dc, RGB(255, 255, 255));
+        auto text = utf8_to_utf16(shape.text.c_str());
+        RECT bounds{static_cast<LONG>(x) - left, static_cast<LONG>(y) - top, w,
+                    static_cast<LONG>(y + height) - top};
+        DrawTextW(dc, text.c_str(), -1, &bounds, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+        GdiFlush();
+        for (size_t i = 0; i < mask.size(); ++i)
+            mask[i] = static_cast<uint8_t*>(bits)[i * 4];
+        SelectObject(dc, old_font);
+        SelectObject(dc, old_image);
+    }
+    if (font) DeleteObject(font);
+    if (image) DeleteObject(image);
+    DeleteDC(dc);
+#endif
+    for (int row = 0; row < h; ++row) {
+        for (int col = 0; col < w; ++col) {
+            Color pixel = fill;
+            pixel.a *= mask[row * w + col] / 255.0f;
+            target.set_pixel(left + col, top + row, pixel);
+        }
+    }
 }
 #endif
 
@@ -300,7 +339,7 @@ void DrawContext::render_shape(const Shape& shape, Transform2D parent_xform) {
             break;
         }
         case ShapeType::Text:
-#ifdef __APPLE__
+#if defined(__APPLE__) || defined(_WIN32)
             draw_text(*this, shape, sx, sy, sw, sh, fill);
 #else
             if (fill.a > 0.0f) fill_rect(sx, sy, sw, sh, fill);

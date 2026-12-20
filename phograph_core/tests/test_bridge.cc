@@ -68,6 +68,8 @@ static void test_collection_result() {
     assert(pho_engine_load_json(engine, json, strlen(json)) == 0);
     // A failed load must leave the current project available.
     assert(pho_engine_load_json(engine, "{}", 2) != 0);
+    const auto& project = pho::engine_project(engine);
+    assert(project.entry_method() && project.entry_method()->name == "main");
     auto result = pho_engine_call_method(engine, "main", nullptr, 0);
     pho::JsonValue parsed;
     std::string error;
@@ -76,6 +78,10 @@ static void test_collection_result() {
     assert(outputs && outputs->array.size() == 1);
     assert(outputs->array[0].str.find("\"red\"") != std::string::npos);
     pho_engine_free_string(result);
+    const char* next = R"({"sections":[{"methods":[{"name":"helper","cases":[]},{"name":"/main","cases":[]}]}]})";
+    assert(pho_engine_load_json(engine, next, strlen(next)) == 0);
+    assert(project.sections.size() == 1 && !project.find_method("main"));
+    assert(project.entry_method() && project.entry_method()->name == "/main");
     pho_engine_destroy(engine);
 }
 

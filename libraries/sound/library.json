@@ -30,22 +30,16 @@
       "description": "Check if sound output is active. Output: boolean."
     },
     {
-      "name": "sound-available",
+      "name": "sound-volume",
       "num_inputs": 0,
       "num_outputs": 1,
-      "description": "Get available buffer space in samples. Output: sample count."
+      "description": "Return the volume as a number from 0 to 1."
     },
     {
-      "name": "sound-volume-get",
-      "num_inputs": 0,
-      "num_outputs": 1,
-      "description": "Get current volume level. Output: float 0.0-1.0."
-    },
-    {
-      "name": "sound-volume-set",
+      "name": "sound-set-volume",
       "num_inputs": 1,
       "num_outputs": 1,
-      "description": "Set volume level. Input: float 0.0-1.0. Output: previous volume."
+      "description": "Set the volume to a number from 0 to 1. Return true on success."
     },
     {
       "name": "tone-sine",

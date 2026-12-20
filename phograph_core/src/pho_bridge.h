@@ -1,6 +1,6 @@
 #pragma once
 // C-compatible API for bridging to Swift/ObjC.
-// Uses opaque handles, no C++ types exposed.
+// The C API uses opaque handles.
 
 #include <stdint.h>
 #include <stddef.h>
@@ -76,5 +76,11 @@ void pho_engine_send_key_down(PhoEngineRef engine, const char* key, uint32_t key
 void pho_engine_send_key_up(PhoEngineRef engine, const char* key, uint32_t key_code, uint32_t modifiers);
 
 #ifdef __cplusplus
+}
+
+namespace pho {
+class Project;
+// The engine owns this project. A successful load replaces its contents.
+const Project& engine_project(PhoEngineRef engine);
 }
 #endif

@@ -46,6 +46,7 @@ public:
     void register_prim(const std::string& name, uint32_t num_inputs,
                        uint32_t num_outputs, PrimFn fn);
 
+    std::vector<std::string> names() const;
     const PrimInfo* find(const std::string& name) const;
 
     const std::unordered_map<std::string, PrimInfo>& all() const { return prims_; }

@@ -1,6 +1,7 @@
 #include "pho_codegen.h"
 #include <algorithm>
 #include <cassert>
+#include <queue>
 
 namespace pho {
 

@@ -1,6 +1,7 @@
 #import "PhographBridge.h"
 #include "pho_bridge.h"
 #include "pho_prim.h"
+#include "pho_fuzzy.h"
 #include <string>
 
 static BOOL sPrimsInitialized = NO;
@@ -26,6 +27,25 @@ static BOOL sPrimsInitialized = NO;
         pho_engine_destroy(_engine);
         _engine = nil;
     }
+}
+
+- (NSArray<NSString *> *)primitiveNames {
+    NSMutableArray<NSString *> *result = [NSMutableArray array];
+    for (const auto& name : pho::PrimitiveRegistry::instance().names()) {
+        [result addObject:[NSString stringWithUTF8String:name.c_str()]];
+    }
+    return result;
+}
+
++ (NSArray<NSString *> *)search:(NSString *)query inItems:(NSArray<NSString *> *)items {
+    std::vector<std::string> names;
+    names.reserve(items.count);
+    for (NSString *item in items) names.emplace_back(item.UTF8String);
+    NSMutableArray<NSString *> *result = [NSMutableArray array];
+    for (const auto& match : pho::fuzzy_filter(query.UTF8String, names)) {
+        [result addObject:items[match.index]];
+    }
+    return result;
 }
 
 - (nullable NSArray<NSNumber *> *)pinCountsForPrimitive:(NSString *)name {

@@ -49,15 +49,15 @@
     },
     {
       "name": "udp-create",
-      "num_inputs": 1,
+      "num_inputs": 0,
       "num_outputs": 1,
-      "description": "Create a UDP socket bound to a port. Input: port (0 for any). Output: socket handle."
+      "description": "Create a UDP socket and return its handle."
     },
     {
       "name": "udp-send",
-      "num_inputs": 3,
+      "num_inputs": 4,
       "num_outputs": 1,
-      "description": "Send a UDP datagram. Inputs: socket, host, data string. Output: bytes sent."
+      "description": "Send data with a socket handle, payload, IPv4 address, and port. Return the number of bytes sent."
     },
     {
       "name": "udp-recv",

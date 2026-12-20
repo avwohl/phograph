@@ -1,8 +1,8 @@
 # Architecture
 
-How the Phograph source tree is laid out: the macOS IDE, the portable C++ engine, and the plugin libraries. Back to the [README](../README.md).
+Back to the [README](../README.md).
 
-The project follows a portable C++ core with thin platform bridge pattern:
+The Mac and Windows editors use the same C++ engine.
 
     phograph/                    macOS IDE + app
       Phograph/
@@ -26,13 +26,13 @@ The project follows a portable C++ core with thin platform bridge pattern:
         pho_prim_date.cc         Date/time primitives
         pho_prim_methodref.cc    Method reference primitives
         pho_scene.{h,cc}         Scene graph
-        pho_draw.{h,cc}          CPU rasterizer and Core Text labels on Apple platforms
+        pho_draw.{h,cc}          CPU rasterizer with Core Text and Windows GDI labels
         pho_codegen.{h,cc}       Graph-to-Swift compiler
         pho_debug.{h,cc}         Debugger/trace
         pho_thread.{h,cc}        Run loop, timers, event queue
         pho_platform.h           Platform abstraction (no implementation)
         plugins/                 Native audio/MIDI plugin implementations
-      tests/                     C++ test suite (13 executables)
+      tests/                     Engine tests and HP-25 tests
 
     examples/                    Project files and the Example Browser catalog
     libraries/                   Plugin libraries (10 libraries)
@@ -50,9 +50,23 @@ The project follows a portable C++ core with thin platform bridge pattern:
     docs/                        Language spec, design docs
     site/                        GitHub Pages tutorial site
 
-The C++ core has zero platform `#include`s. All I/O goes through `pho_platform.h`, which has per-platform implementations (Apple: ObjC++ in `Bridge/pho_platform_apple.mm`).
+## Shared code
 
-## Project edits
+[PhographW](https://github.com/avwohl/phographw) uses `add_subdirectory` to build `phograph_core`.
+The Xcode targets compile the same engine sources.
+Both editors use the primitive registry for node names and pin counts.
+They use `pho_fuzzy.h` to rank search results.
+Both apps include the projects and catalog from `examples/`.
+
+The host implements the functions in `pho_platform.h`.
+The shared primitives use native services for files, time, sockets, fonts, and locale information.
+The Mac uses Core Text for labels. Windows uses GDI.
+Both renderers blend the text mask into the same pixel format.
+
+The [HP-25 project](../examples/hp25.json) defines the keys, calculator operations, and program steps.
+The SwiftUI keypad sends events to the graph. The shared tests send the same events without a window.
+
+## Mac project edits
 
 `ProjectModel` keeps the original fields of each project, section, class, and method.
 `MethodModel` keeps one `GraphModel` for each case that the user opens.
@@ -63,6 +77,6 @@ Run, Debug, and app export load the current project into the engine if the JSON 
 Save writes the same model to disk. Save As gives the file exporter a snapshot.
 If the user makes more edits during the export, the project still has unsaved changes.
 
-On Apple platforms, `shape-text` draws a single line of text within the shape bounds.
+On Apple platforms and Windows, `shape-text` draws a single line of text within the shape bounds.
 The `shape-set-font` primitive takes a text shape, a font name, and a size in points.
 It returns the same shape with the new font.

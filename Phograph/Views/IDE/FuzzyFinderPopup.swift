@@ -11,12 +11,7 @@ struct FuzzyFinderPopup: View {
     @FocusState private var isFocused: Bool
 
     private var filteredItems: [String] {
-        if query.isEmpty { return items }
-        return items.filter { item in
-            fuzzyMatch(query: query, text: item)
-        }.sorted { a, b in
-            fuzzyScore(query: query, text: a) > fuzzyScore(query: query, text: b)
-        }
+        PhographBridge.search(query, in: items)
     }
 
     var body: some View {
@@ -37,7 +32,7 @@ struct FuzzyFinderPopup: View {
             // Results list
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
-                    ForEach(Array(filteredItems.prefix(20).enumerated()), id: \.offset) { index, item in
+                    ForEach(Array(filteredItems.enumerated()), id: \.offset) { index, item in
                         HStack {
                             Text(item)
                                 .font(.system(.body, design: .monospaced))
@@ -74,39 +69,5 @@ struct FuzzyFinderPopup: View {
         .onChange(of: query) { _ in
             selectedIndex = 0
         }
-    }
-
-    // Simple fuzzy matching
-    private func fuzzyMatch(query: String, text: String) -> Bool {
-        let q = query.lowercased()
-        let t = text.lowercased()
-        var qi = q.startIndex
-        for tc in t {
-            if qi < q.endIndex && tc == q[qi] {
-                qi = q.index(after: qi)
-            }
-        }
-        return qi == q.endIndex
-    }
-
-    private func fuzzyScore(query: String, text: String) -> Int {
-        let q = query.lowercased()
-        let t = text.lowercased()
-        var score = 0
-        var qi = q.startIndex
-        var prevMatch = false
-        for (i, tc) in t.enumerated() {
-            if qi < q.endIndex && tc == q[qi] {
-                qi = q.index(after: qi)
-                score += 10
-                if prevMatch { score += 5 }
-                if i == 0 { score += 8 }
-                prevMatch = true
-            } else {
-                prevMatch = false
-            }
-        }
-        score += max(0, 50 - text.count)
-        return qi == q.endIndex ? score : 0
     }
 }

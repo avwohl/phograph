@@ -1,7 +1,6 @@
 #pragma once
 // Platform abstraction header.
 // All functions declared here must be implemented per-platform.
-// The C++ core has ZERO platform #includes - all I/O goes through these functions.
 
 #include <cstdint>
 #include <cstddef>

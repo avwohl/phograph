@@ -37,9 +37,9 @@
     },
     {
       "name": "midi-read",
-      "num_inputs": 1,
+      "num_inputs": 2,
       "num_outputs": 1,
-      "description": "Read pending MIDI data from a port. Input: handle. Output: data list."
+      "description": "Read MIDI data from a port handle. The second input sets the maximum number of bytes."
     },
     {
       "name": "midi-write",
@@ -49,27 +49,27 @@
     },
     {
       "name": "midi-note-on",
-      "num_inputs": 3,
+      "num_inputs": 4,
       "num_outputs": 1,
-      "description": "Send a MIDI Note On message. Inputs: handle, note (0-127), velocity (0-127). Output: success boolean."
+      "description": "Start a note with a port handle, channel, note number, and velocity."
     },
     {
       "name": "midi-note-off",
-      "num_inputs": 2,
+      "num_inputs": 4,
       "num_outputs": 1,
-      "description": "Send a MIDI Note Off message. Inputs: handle, note (0-127). Output: success boolean."
+      "description": "Stop a note with a port handle, channel, note number, and velocity."
     },
     {
       "name": "midi-cc",
-      "num_inputs": 3,
+      "num_inputs": 4,
       "num_outputs": 1,
-      "description": "Send a MIDI Control Change message. Inputs: handle, controller (0-127), value (0-127). Output: success boolean."
+      "description": "Send a control change with a port handle, channel, controller number, and value."
     },
     {
       "name": "midi-program",
-      "num_inputs": 2,
+      "num_inputs": 3,
       "num_outputs": 1,
-      "description": "Send a MIDI Program Change message. Inputs: handle, program (0-127). Output: success boolean."
+      "description": "Send a program change with a port handle, channel, and program number."
     },
     {
       "name": "midi-clock",

@@ -16,6 +16,10 @@ NS_ASSUME_NONNULL_BEGIN
                        inputsJSON:(nullable NSString *)inputsJSON
                             error:(NSError **)error;
 
+@property (nonatomic, readonly) NSArray<NSString *> *primitiveNames;
++ (NSArray<NSString *> *)search:(NSString *)query inItems:(NSArray<NSString *> *)items
+    NS_SWIFT_NAME(search(_:in:));
+
 /// Input and output counts for the primitive that the editor will insert.
 - (nullable NSArray<NSNumber *> *)pinCountsForPrimitive:(NSString *)name NS_SWIFT_NAME(pinCounts(forPrimitive:));
 

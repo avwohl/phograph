@@ -9,6 +9,9 @@
 #include <CommonCrypto/CommonDigest.h>
 #include <CommonCrypto/CommonHMAC.h>
 #include <Security/SecRandom.h>
+#elif defined(_WIN32)
+#include <windows.h>
+#include <bcrypt.h>
 #endif
 
 namespace pho {
@@ -73,6 +76,15 @@ void register_crypto_prims() {
         uint8_t digest[CC_SHA256_DIGEST_LENGTH];
         CC_SHA256(in[0].as_string()->c_str(), (CC_LONG)in[0].as_string()->length(), digest);
         return PrimResult::success(Value::string(to_hex(digest, CC_SHA256_DIGEST_LENGTH)));
+#elif defined(_WIN32)
+        auto& text = in[0].as_string()->str();
+        uint8_t digest[32];
+        auto* bytes = reinterpret_cast<PUCHAR>(const_cast<char*>(text.data()));
+        if (text.size() > ULONG_MAX || !BCRYPT_SUCCESS(BCryptHash(BCRYPT_SHA256_ALG_HANDLE,
+                nullptr, 0, bytes, static_cast<ULONG>(text.size()), digest, sizeof(digest)))) {
+            return PrimResult::fail_with(Value::error("sha256: hash failed"));
+        }
+        return PrimResult::success(Value::string(to_hex(digest, sizeof(digest))));
 #else
         return PrimResult::fail_with(Value::error("sha256: not available on this platform"));
 #endif

@@ -52,6 +52,16 @@ int main(int argc, char** argv) {
         return 1;
     }
 
+    if (argc == 2 && std::string(argv[1]) == "--registry") {
+        pho::register_all_prims();
+        const auto& registry = pho::PrimitiveRegistry::instance();
+        for (const auto& name : registry.names()) {
+            const auto* prim = registry.find(name);
+            std::cout << name << '\t' << prim->num_inputs << '\t' << prim->num_outputs << '\n';
+        }
+        return 0;
+    }
+
     // Read JSON file
     std::ifstream ifs(argv[1]);
     if (!ifs) {
@@ -65,6 +75,10 @@ int main(int argc, char** argv) {
 
     // Register all primitives
     pho::register_all_prims();
+    // Keep the tests offline even when the host has a network connection.
+    pho::PrimitiveRegistry::instance().register_prim("http-get", 1, 1, [](const std::vector<pho::Value>&) {
+        return pho::PrimResult::fail_with(pho::Value::error("http-get: request failed"));
+    });
     std::string frame_path;
     for (int i = 2; i < argc; ++i) {
         std::string option = argv[i];
@@ -95,18 +109,8 @@ int main(int argc, char** argv) {
         return 1;
     }
 
-    // Find entry method: try "main", then "/main"
-    std::string entry;
-    for (auto& section : project.sections) {
-        for (auto& method : section.methods) {
-            if (method.name == "main" || method.name == "/main") {
-                entry = method.name;
-                break;
-            }
-        }
-        if (!entry.empty()) break;
-    }
-    if (entry.empty()) {
+    const auto* entry = project.entry_method();
+    if (!entry) {
         std::cout << "NO MAIN METHOD\n";
         std::cout << "FAIL\n";
         return 1;
@@ -116,7 +120,7 @@ int main(int argc, char** argv) {
     g_console.clear();
     pho::Evaluator eval;
     eval.max_steps = 50000;
-    auto result = eval.call_method(project, entry, {});
+    auto result = eval.call_method(project, entry->name, {});
 
     // Report
     switch (result.status) {

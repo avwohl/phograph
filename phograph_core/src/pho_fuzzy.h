@@ -57,7 +57,7 @@ inline std::vector<FuzzyMatch> fuzzy_filter(
             matches.push_back({candidates[i], s, static_cast<int>(i)});
         }
     }
-    std::sort(matches.begin(), matches.end(),
+    std::stable_sort(matches.begin(), matches.end(),
               [](const FuzzyMatch& a, const FuzzyMatch& b) { return a.score > b.score; });
     if (static_cast<int>(matches.size()) > max_results) {
         matches.resize(max_results);

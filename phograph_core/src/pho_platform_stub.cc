@@ -5,7 +5,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <cstdio>
-#include <ctime>
+#include <chrono>
 
 extern "C" {
 
@@ -43,9 +43,8 @@ void pho_platform_free(void* ptr) {
 }
 
 double pho_platform_time_now(void) {
-    struct timespec ts;
-    clock_gettime(CLOCK_REALTIME, &ts);
-    return ts.tv_sec + ts.tv_nsec / 1e9;
+    auto now = std::chrono::system_clock::now();
+    return std::chrono::duration<double>(now.time_since_epoch()).count();
 }
 
 uint64_t pho_platform_timer_after(double, void (*)(void*), void*) {
@@ -92,24 +91,3 @@ int pho_platform_http_post_c(const char*, const char*, size_t, const char*, char
 }
 
 } // extern "C"
-
-// C++ wrappers
-namespace pho {
-int pho_platform_http_get(const std::string& url, std::string& out_body) {
-    char* body = nullptr;
-    size_t len = 0;
-    int status = pho_platform_http_get_c(url.c_str(), &body, &len);
-    if (body) { out_body.assign(body, len); pho_platform_free(body); }
-    return status;
-}
-
-int pho_platform_http_post(const std::string& url, const std::string& body,
-                           const std::string& content_type, std::string& out_body) {
-    char* resp = nullptr;
-    size_t len = 0;
-    int status = pho_platform_http_post_c(url.c_str(), body.c_str(), body.size(),
-                                           content_type.c_str(), &resp, &len);
-    if (resp) { out_body.assign(resp, len); pho_platform_free(resp); }
-    return status;
-}
-} // namespace pho

@@ -7,6 +7,7 @@
 #include <cassert>
 #include <cstdio>
 #include <cmath>
+#include <filesystem>
 
 using namespace pho;
 
@@ -221,6 +222,48 @@ static void test_io_prims() {
     printf("OK\n");
 }
 
+static void test_host_primitives() {
+    auto call = [](const char* name, const std::vector<Value>& inputs = {}) {
+        auto* prim = PrimitiveRegistry::instance().find(name);
+        assert(prim && prim->num_inputs == inputs.size());
+        auto result = prim->fn(inputs);
+        assert(!result.failed && result.outputs.size() == 1);
+        return result.outputs.front();
+    };
+
+    auto format = Value::string("%Y-%m-%d %H:%M:%S");
+    auto date = call("date-parse", {Value::string("2024-02-29 12:34:56"), format});
+    assert(call("date-format", {date, format}).as_string()->str() == "2024-02-29 12:34:56");
+    assert(call("date-weekday", {date}).as_integer() == 4);
+    assert(call("locale-tz-offset").is_integer());
+    assert(call("locale-is-dst").is_boolean());
+
+    // Check handle allocation and cleanup without sending a packet.
+    auto handle = call("udp-create");
+    assert(call("tcp-close", {handle}).as_boolean());
+    assert(call("socket-status", {handle}).as_string()->str() == "closed");
+
+    auto join = [&](const Value& parent, const Value& child) {
+        return call("path-join", {Value::list({parent, child})});
+    };
+    auto dir = join(call("temp-dir"), call("uuid"));
+    assert(call("dir-create", {dir}).as_boolean());
+    assert(call("file-is-directory?", {dir}).as_boolean());
+    auto file = join(dir, Value::string("input.txt"));
+    assert(call("path-dirname", {file}).as_string()->str() == dir.as_string()->str());
+    assert(call("path-basename", {file}).as_string()->str() == "input.txt");
+    assert(call("path-extension", {file}).as_string()->str() == "txt");
+    assert(call("file-write-text", {file, Value::string("abc")}).as_boolean());
+    assert(call("file-append-text", {file, Value::string("de")}).as_boolean());
+    assert(call("file-size", {file}).as_integer() == 5);
+    assert(call("dir-list", {dir}).as_list()->size() == 1);
+    auto renamed = join(dir, Value::string("output.txt"));
+    assert(call("file-rename", {file, renamed}).as_boolean());
+    assert(call("file-read-text", {renamed}).as_string()->str() == "abcde");
+    assert(call("file-delete", {renamed}).as_boolean());
+    assert(std::filesystem::remove(std::filesystem::u8path(dir.as_string()->str())));
+}
+
 static void test_button_color_change() {
     printf("  test_button_color_change... ");
     // Simulates a button that changes color on tap:
@@ -281,6 +324,7 @@ int main() {
     test_lerp_prims();
     test_animate_progress();
     test_io_prims();
+    test_host_primitives();
     test_button_color_change();
     printf("All Phase 6 tests passed!\n");
     return 0;

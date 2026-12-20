@@ -3,13 +3,24 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#include <dirent.h>
-#include <sys/stat.h>
+#include <filesystem>
+#include <fstream>
+#ifdef _WIN32
+#include <io.h>
+#else
 #include <unistd.h>
+#endif
 #include <sstream>
 #include <iomanip>
 
 namespace pho {
+
+namespace fs = std::filesystem;
+#ifdef _WIN32
+static constexpr auto separators = "\\/";
+#else
+static constexpr auto separators = "/";
+#endif
 
 // Format a string with {0}, {1}, ... placeholders replaced by list elements
 static std::string format_string(const std::string& tmpl, const std::vector<Value>& args) {
@@ -85,48 +96,50 @@ void register_fileio_prims() {
     r.register_prim("file-append-text", 2, 1, [](const std::vector<Value>& in) -> PrimResult {
         if (!in[0].is_string() || !in[1].is_string())
             return PrimResult::fail_with(Value::error("file-append-text: expected path and content strings"));
-        FILE* f = fopen(in[0].as_string()->c_str(), "a");
-        if (!f) return PrimResult::fail_with(Value::error("file-append-text: could not open file"));
-        size_t len = in[1].as_string()->length();
-        size_t written = fwrite(in[1].as_string()->c_str(), 1, len, f);
-        fclose(f);
-        return PrimResult::success(Value::boolean(written == len));
+        std::ofstream file(fs::u8path(in[0].as_string()->str()), std::ios::app);
+        file << in[1].as_string()->str();
+        file.close();
+        return PrimResult::success(Value::boolean(!file.fail()));
     });
 
     // file-delete: path -> boolean
     r.register_prim("file-delete", 1, 1, [](const std::vector<Value>& in) -> PrimResult {
         if (!in[0].is_string()) return PrimResult::fail_with(Value::error("file-delete: expected string path"));
+#ifdef _WIN32
+        auto path = fs::u8path(in[0].as_string()->str());
+        return PrimResult::success(Value::boolean(_wunlink(path.c_str()) == 0));
+#else
         return PrimResult::success(Value::boolean(unlink(in[0].as_string()->c_str()) == 0));
+#endif
     });
 
     // file-size: path -> integer
     r.register_prim("file-size", 1, 1, [](const std::vector<Value>& in) -> PrimResult {
         if (!in[0].is_string()) return PrimResult::fail_with(Value::error("file-size: expected string path"));
-        struct stat st;
-        if (stat(in[0].as_string()->c_str(), &st) != 0)
+        std::error_code ec;
+        auto size = fs::file_size(fs::u8path(in[0].as_string()->str()), ec);
+        if (ec)
             return PrimResult::fail_with(Value::error("file-size: file not found"));
-        return PrimResult::success(Value::integer(st.st_size));
+        return PrimResult::success(Value::integer(size));
     });
 
     // dir-list: path -> list of strings
     r.register_prim("dir-list", 1, 1, [](const std::vector<Value>& in) -> PrimResult {
         if (!in[0].is_string()) return PrimResult::fail_with(Value::error("dir-list: expected string path"));
-        DIR* dir = opendir(in[0].as_string()->c_str());
-        if (!dir) return PrimResult::fail_with(Value::error("dir-list: could not open directory"));
+        std::error_code ec;
+        fs::directory_iterator it(fs::u8path(in[0].as_string()->str()), ec);
         std::vector<Value> entries;
-        struct dirent* ent;
-        while ((ent = readdir(dir)) != nullptr) {
-            if (strcmp(ent->d_name, ".") == 0 || strcmp(ent->d_name, "..") == 0) continue;
-            entries.push_back(Value::string(ent->d_name));
-        }
-        closedir(dir);
+        for (; !ec && it != fs::directory_iterator(); it.increment(ec))
+            entries.push_back(Value::string(it->path().filename().u8string()));
+        if (ec) return PrimResult::fail_with(Value::error("dir-list: could not read directory"));
         return PrimResult::success(Value::list(std::move(entries)));
     });
 
     // dir-create: path -> boolean
     r.register_prim("dir-create", 1, 1, [](const std::vector<Value>& in) -> PrimResult {
         if (!in[0].is_string()) return PrimResult::fail_with(Value::error("dir-create: expected string path"));
-        return PrimResult::success(Value::boolean(mkdir(in[0].as_string()->c_str(), 0755) == 0));
+        std::error_code ec;
+        return PrimResult::success(Value::boolean(fs::create_directory(fs::u8path(in[0].as_string()->str()), ec)));
     });
 
     // path-join: parts (list) -> string
@@ -137,7 +150,7 @@ void register_fileio_prims() {
         for (size_t i = 0; i < lst->size(); i++) {
             if (!lst->at(i).is_string())
                 return PrimResult::fail_with(Value::error("path-join: all elements must be strings"));
-            if (i > 0 && !result.empty() && result.back() != '/') result += '/';
+            if (!result.empty() && !std::strchr(separators, result.back())) result += separators[0];
             result += lst->at(i).as_string()->str();
         }
         return PrimResult::success(Value::string(std::move(result)));
@@ -148,7 +161,7 @@ void register_fileio_prims() {
         if (!in[0].is_string()) return PrimResult::fail_with(Value::error("path-extension: expected string"));
         const std::string& path = in[0].as_string()->str();
         auto dot = path.rfind('.');
-        auto slash = path.rfind('/');
+        auto slash = path.find_last_of(separators);
         if (dot == std::string::npos || (slash != std::string::npos && dot < slash))
             return PrimResult::success(Value::string(""));
         return PrimResult::success(Value::string(path.substr(dot + 1)));
@@ -158,7 +171,7 @@ void register_fileio_prims() {
     r.register_prim("path-basename", 1, 1, [](const std::vector<Value>& in) -> PrimResult {
         if (!in[0].is_string()) return PrimResult::fail_with(Value::error("path-basename: expected string"));
         const std::string& path = in[0].as_string()->str();
-        auto slash = path.rfind('/');
+        auto slash = path.find_last_of(separators);
         if (slash == std::string::npos) return PrimResult::success(in[0]);
         return PrimResult::success(Value::string(path.substr(slash + 1)));
     });
@@ -167,7 +180,7 @@ void register_fileio_prims() {
     r.register_prim("path-dirname", 1, 1, [](const std::vector<Value>& in) -> PrimResult {
         if (!in[0].is_string()) return PrimResult::fail_with(Value::error("path-dirname: expected string"));
         const std::string& path = in[0].as_string()->str();
-        auto slash = path.rfind('/');
+        auto slash = path.find_last_of(separators);
         if (slash == std::string::npos) return PrimResult::success(Value::string("."));
         return PrimResult::success(Value::string(path.substr(0, slash)));
     });
@@ -175,9 +188,8 @@ void register_fileio_prims() {
     // file-is-directory?: path -> boolean
     r.register_prim("file-is-directory?", 1, 1, [](const std::vector<Value>& in) -> PrimResult {
         if (!in[0].is_string()) return PrimResult::fail_with(Value::error("file-is-directory?: expected string"));
-        struct stat st;
-        if (stat(in[0].as_string()->c_str(), &st) != 0) return PrimResult::success(Value::boolean(false));
-        return PrimResult::success(Value::boolean(S_ISDIR(st.st_mode)));
+        std::error_code ec;
+        return PrimResult::success(Value::boolean(fs::is_directory(fs::u8path(in[0].as_string()->str()), ec)));
     });
 
     // fmt: template args-list -> string
@@ -235,24 +247,31 @@ void register_fileio_prims() {
 
     // temp-dir: -> string
     r.register_prim("temp-dir", 0, 1, [](const std::vector<Value>&) -> PrimResult {
-        const char* tmp = getenv("TMPDIR");
-        if (!tmp) tmp = "/tmp";
-        return PrimResult::success(Value::string(tmp));
+        std::error_code ec;
+        auto path = fs::temp_directory_path(ec);
+        if (ec) return PrimResult::fail_with(Value::error("temp-dir: failed"));
+        return PrimResult::success(Value::string(path.u8string()));
     });
 
     // cwd: -> string
     r.register_prim("cwd", 0, 1, [](const std::vector<Value>&) -> PrimResult {
-        char buf[4096];
-        if (!getcwd(buf, sizeof(buf))) return PrimResult::fail_with(Value::error("cwd: failed"));
-        return PrimResult::success(Value::string(buf));
+        std::error_code ec;
+        auto path = fs::current_path(ec);
+        if (ec) return PrimResult::fail_with(Value::error("cwd: failed"));
+        return PrimResult::success(Value::string(path.u8string()));
     });
 
     // file-rename: old-path new-path -> boolean
     r.register_prim("file-rename", 2, 1, [](const std::vector<Value>& in) -> PrimResult {
         if (!in[0].is_string() || !in[1].is_string())
             return PrimResult::fail_with(Value::error("file-rename: expected two string paths"));
-        return PrimResult::success(Value::boolean(
-            rename(in[0].as_string()->c_str(), in[1].as_string()->c_str()) == 0));
+        auto from = fs::u8path(in[0].as_string()->str());
+        auto to = fs::u8path(in[1].as_string()->str());
+#ifdef _WIN32
+        return PrimResult::success(Value::boolean(_wrename(from.c_str(), to.c_str()) == 0));
+#else
+        return PrimResult::success(Value::boolean(rename(from.c_str(), to.c_str()) == 0));
+#endif
     });
 }
 

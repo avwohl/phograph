@@ -1,4 +1,5 @@
 #include "pho_fuzzy.h"
+#include "pho_prim.h"
 #include "pho_ide_render.h"
 #include "pho_scene.h"
 #include "pho_draw.h"
@@ -7,6 +8,21 @@
 #include <cmath>
 
 using namespace pho;
+
+static void test_editor_primitives() {
+    register_all_prims();
+    auto& registry = PrimitiveRegistry::instance();
+    auto names = registry.names();
+    assert(std::is_sorted(names.begin(), names.end()));
+    assert(names.size() == registry.all().size());
+    assert(fuzzy_filter("", names, 1).at(0).text == names.front());
+    auto matches = fuzzy_filter("decimal-digits", names);
+    assert(!matches.empty() && matches.front().text == "decimal-digits");
+    auto* digits = registry.find(matches.front().text);
+    assert(digits && digits->num_inputs == 2 && digits->num_outputs == 2);
+    auto* divide = registry.find("/");
+    assert(divide && divide->num_inputs == 2 && divide->num_outputs == 1);
+}
 
 static void test_fuzzy_score() {
     printf("  test_fuzzy_score... ");
@@ -174,6 +190,7 @@ static void test_ide_grid() {
 
 int main() {
     printf("=== Phase 7: IDE Graph Editor Tests ===\n");
+    test_editor_primitives();
     test_fuzzy_score();
     test_fuzzy_filter();
     test_ide_node_layout();

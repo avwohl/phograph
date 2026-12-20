@@ -60,8 +60,9 @@ The console shows `14` for `(3 + 4) * 2`. **Cmd+N** creates an empty project.
     cmake --build build
     ctest --test-dir build --output-on-failure
 
-CMake builds the C++ engine as a static library. CTest runs 13 engine tests and the HP-25 tests.
-On macOS, CTest also runs the example suite if CMake finds Python 3.
+The Mac and Windows builds share the core, HP-25, example, and library tests.
+Install Python 3 to run them. The Mac build also tests the Swift compiler and editor models.
+See [Windows build instructions](https://github.com/avwohl/phographw/blob/master/docs/building.md) for the Windows app.
 
 ## Documentation
 

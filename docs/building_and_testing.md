@@ -14,7 +14,8 @@ You need a Mac with the following installed:
     CMake 3.16+   brew install cmake                 cmake --version
 
 Xcode includes the Apple Clang C++17 compiler, the macOS SDK, and the Swift toolchain.
-For the C++ engine tests alone, install the Xcode Command Line Tools and CMake.
+For the engine tests, install the Xcode Command Line Tools, CMake, and Python 3.
+Use `-DBUILD_TESTING=OFF` to build only the library without Python.
 
     xcode-select --install       # installs git, clang, make, etc.
     brew install cmake           # CMake is not included with Xcode
@@ -35,10 +36,13 @@ Optional tools:
     cmake --build build
     ctest --test-dir build --output-on-failure
 
-CTest runs 13 engine tests and a test of the HP-25 calculator.
+CTest runs 15 shared tests and two Mac tests. Release builds keep the C++ test assertions active.
 
     Test                What it covers
     ----                --------------
+    test_examples       Run the catalog offline and check the results
+    test_libraries      Compare each library manifest with the compiled registry
+    test_editor_models  Load, edit, and save examples with the Swift models on Mac
     test_hp25           Calculator keys, display, arithmetic, registers, and program execution
     test_eval           Core evaluator, JSON parser, basic graph execution
     test_phase2         String, list, dict, type, data, error primitives; multi-case dispatch; recursion
@@ -69,7 +73,8 @@ The C++ harness runs the entry method in each project.
 The tests check return values, console text, frame counts, and selected pixels.
 They use local HTTP responses and a silent audio device.
 
-CTest includes this suite on macOS if CMake finds Python 3.
+CTest runs the same engine checks on Mac and Windows.
+Use `python3 test_examples.py --engine-only` to omit the Swift checks on Mac.
 To add an example, put its JSON file in `examples/`.
 Add an entry to `examples/catalog.json`.
 In `test_examples.py`, add text results to `EXPECTED`. Add image checks to `CANVASES`.
@@ -77,10 +82,26 @@ Use both tables if the program returns values and draws an image.
 
 ### Library Validation
 
-    bash tests/test_libraries.sh
+    python3 tests/test_libraries.py
 
 The tests check all 10 manifests, primitive names and counts, and C++ registration functions.
 They also compare the library nodes in the examples with their manifests.
+CTest adds `--harness` to check each name and pin count against the compiled registry.
+
+### Windows
+
+[PhographW](https://github.com/avwohl/phographw) builds the shared CMake target in this repository.
+Keep the two checkouts in the same parent directory. Update both before a review.
+Run these commands in Developer PowerShell from the `phographw` directory.
+
+    cmake -S . -B build -DBUILD_TESTING=ON
+    cmake --build build --config Release
+    ctest --test-dir build -C Release --output-on-failure
+
+Windows adds `test_windows_examples` to the 15 shared tests.
+It checks the packaged catalog and opens each project in the Windows editor model.
+The Swift model and Swift compilation tests run only on Mac.
+See the [Windows build guide](https://github.com/avwohl/phographw/blob/master/docs/building.md) for the manual checks.
 
 ### macOS App
 

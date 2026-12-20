@@ -6,6 +6,14 @@
 
 namespace pho {
 
+static bool local_time(time_t timestamp, std::tm& result) {
+#ifdef _WIN32
+    return localtime_s(&result, &timestamp) == 0;
+#else
+    return localtime_r(&timestamp, &result) != nullptr;
+#endif
+}
+
 void register_date_prims() {
     auto& reg = PrimitiveRegistry::instance();
 
@@ -33,7 +41,7 @@ void register_date_prims() {
         if (!in[0].is_date()) return PrimResult::fail();
         time_t tt = static_cast<time_t>(in[0].as_date());
         struct tm t;
-        localtime_r(&tt, &t);
+        if (!local_time(tt, t)) return PrimResult::fail();
         return PrimResult::success({
             Value::integer(t.tm_year + 1900),
             Value::integer(t.tm_mon + 1),
@@ -59,18 +67,21 @@ void register_date_prims() {
         if (!in[0].is_date() || !in[1].is_string()) return PrimResult::fail();
         time_t tt = static_cast<time_t>(in[0].as_date());
         struct tm t;
-        localtime_r(&tt, &t);
+        if (!local_time(tt, t)) return PrimResult::fail();
         char buf[256];
-        strftime(buf, sizeof(buf), in[1].as_string()->c_str(), &t);
+        if (!strftime(buf, sizeof(buf), in[1].as_string()->c_str(), &t)) return PrimResult::fail();
         return PrimResult::success(Value::string(buf));
     });
 
     reg.register_prim("date-parse", 2, 1, [](const std::vector<Value>& in) -> PrimResult {
         if (!in[0].is_string() || !in[1].is_string()) return PrimResult::fail();
         struct tm t = {};
-        if (strptime(in[0].as_string()->c_str(), in[1].as_string()->c_str(), &t) == nullptr) {
-            return PrimResult::fail();
-        }
+#ifdef _WIN32
+        std::istringstream input(in[0].as_string()->str());
+        if (!(input >> std::get_time(&t, in[1].as_string()->c_str()))) return PrimResult::fail();
+#else
+        if (!strptime(in[0].as_string()->c_str(), in[1].as_string()->c_str(), &t)) return PrimResult::fail();
+#endif
         t.tm_isdst = -1;
         time_t tt = mktime(&t);
         return PrimResult::success(Value::date(static_cast<double>(tt)));
@@ -80,7 +91,7 @@ void register_date_prims() {
         if (!in[0].is_date()) return PrimResult::fail();
         time_t tt = static_cast<time_t>(in[0].as_date());
         struct tm t;
-        localtime_r(&tt, &t);
+        if (!local_time(tt, t)) return PrimResult::fail();
         return PrimResult::success(Value::integer(t.tm_wday));
     });
 

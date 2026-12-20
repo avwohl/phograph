@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parent
@@ -97,9 +98,10 @@ def load_examples():
 
 
 def compile_harness():
-    subprocess.run(["cmake", "-S", ROOT / "phograph_core", "-B", BUILD], check=True)
-    subprocess.run(["cmake", "--build", BUILD, "--target", "test_harness", "--parallel"], check=True)
-    return BUILD / "test_harness"
+    subprocess.run(["cmake", "-S", ROOT / "phograph_core", "-B", BUILD, "-DBUILD_TESTING=ON"], check=True)
+    subprocess.run(["cmake", "--build", BUILD, "--target", "test_harness", "--config", "Release", "--parallel"], check=True)
+    name = "test_harness.exe" if os.name == "nt" else "test_harness"
+    return next(path for path in (BUILD / "Release" / name, BUILD / name) if path.is_file())
 
 
 def check_editor_models(entries, harness):
@@ -134,8 +136,8 @@ def check_editor_models(entries, harness):
 def check_run(harness, path, directory, expected, *args):
     result = subprocess.run(
         [harness, path, "--silent", *args],
-        env={**os.environ, "TMPDIR": str(directory)},
-        capture_output=True, text=True, timeout=10,
+        env={**os.environ, "TMPDIR": str(directory), "TMP": str(directory), "TEMP": str(directory)},
+        capture_output=True, encoding="utf-8", timeout=10,
     )
     lines = result.stdout.splitlines()
     if result.returncode or lines[:1] != ["STATUS: success"] or lines[-1:] != ["PASS"]:
@@ -205,7 +207,7 @@ def check_example(harness, path, directory):
     else:
         check_run(harness, path, directory, EXPECTED[path.stem])
     if path.stem == "http_get":
-        # The platform stub fails by default. Also test both kinds of response.
+        # The harness simulates a failed request and two successful responses.
         check_run(harness, path, directory, "OUTPUTS: true", "--http-body", "<title>Example Domain</title>")
         check_run(harness, path, directory, "OUTPUTS: false", "--http-body", "<title>Other</title>")
     if path.stem == "fileio__write_and_read" and list(directory.iterdir()):
@@ -272,17 +274,23 @@ def check_example(harness, path, directory):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--harness", type=Path, help="Path to the compiled test harness")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--engine-only", action="store_true", help="Run the shared engine tests.")
+    group.add_argument("--editor-only", action="store_true", help="Run the Apple editor tests.")
     args = parser.parse_args()
     entries = load_examples()
     harness = args.harness or compile_harness()
-    check_editor_models(entries, harness)
+    if args.editor_only or (sys.platform == "darwin" and not args.engine_only):
+        check_editor_models(entries, harness)
+        if args.editor_only:
+            return 0
     failed = 0
     for entry in entries:
         try:
             with tempfile.TemporaryDirectory(prefix="phograph-") as directory:
                 check_example(harness, EXAMPLES / entry["file"], Path(directory))
         except (AssertionError, OSError, subprocess.TimeoutExpired) as error:
-            print(f"  FAIL  {entry['name']} — {error}")
+            print(f"  FAIL  {entry['name']} - {error}")
             failed += 1
         else:
             print(f"  PASS  {entry['name']}")

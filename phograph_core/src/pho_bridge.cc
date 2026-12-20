@@ -55,6 +55,10 @@ struct PhoEngine {
     int32_t buffer_height = 0;
 };
 
+const pho::Project& pho::engine_project(PhoEngineRef engine) {
+    return engine->project;
+}
+
 extern "C" {
 
 PhoEngineRef pho_engine_create(void) {

@@ -289,6 +289,11 @@ public:
     std::string name;
     std::vector<Section> sections;
 
+    const Method* entry_method() const {
+        if (const auto* main = find_method("main")) return main;
+        return find_method("/main");
+    }
+
     Method* find_method(const std::string& mname) {
         for (auto& s : sections) {
             if (auto* m = s.find_method(mname)) return m;

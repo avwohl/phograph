@@ -21,37 +21,37 @@
       "name": "file-append-text",
       "num_inputs": 2,
       "num_outputs": 1,
-      "description": "Append a string to a text file (creates if missing). Inputs: file path, content. Output: file path on success."
+      "description": "Append text to a file. Return true if the write succeeds."
     },
     {
-      "name": "file-read-lines",
+      "name": "file-is-directory?",
       "num_inputs": 1,
       "num_outputs": 1,
-      "description": "Read a text file and return a list of lines. Input: file path."
+      "description": "Return true if the path identifies a directory."
     },
     {
-      "name": "file-write-lines",
+      "name": "file-rename",
       "num_inputs": 2,
       "num_outputs": 1,
-      "description": "Write a list of lines to a text file with newline separators. Inputs: file path, list of strings. Output: file path on success."
+      "description": "Rename a file from the first path to the second. Return true on success."
     },
     {
-      "name": "file-read-bytes",
+      "name": "file-read-binary",
       "num_inputs": 1,
       "num_outputs": 1,
-      "description": "Read a file as raw binary data. Input: file path. Output: byte list."
+      "description": "Read a file and return its binary data."
     },
     {
-      "name": "file-write-bytes",
+      "name": "file-write-binary",
       "num_inputs": 2,
       "num_outputs": 1,
-      "description": "Write raw binary data to a file. Inputs: file path, byte list. Output: file path on success."
+      "description": "Write binary data to a file. Return true if the write succeeds."
     },
     {
-      "name": "file-exists",
+      "name": "file-exists?",
       "num_inputs": 1,
       "num_outputs": 1,
-      "description": "Check whether a file exists at the given path. Input: file path. Output: boolean."
+      "description": "Return true if the file exists."
     },
     {
       "name": "file-delete",
@@ -75,7 +75,13 @@
       "name": "dir-create",
       "num_inputs": 1,
       "num_outputs": 1,
-      "description": "Create a directory (and parents if needed). Input: directory path. Output: path on success."
+      "description": "Create one directory. Return true if the operation succeeds."
+    },
+    {
+      "name": "cwd",
+      "num_inputs": 0,
+      "num_outputs": 1,
+      "description": "Return the current working directory."
     },
     {
       "name": "temp-dir",
@@ -87,7 +93,7 @@
       "name": "path-join",
       "num_inputs": 1,
       "num_outputs": 1,
-      "description": "Join a list of path components with a slash."
+      "description": "Join path components with the directory separator for this system."
     },
     {
       "name": "path-extension",
@@ -111,13 +117,7 @@
       "name": "fmt",
       "num_inputs": 2,
       "num_outputs": 1,
-      "description": "Format a template string with values from a dict. Placeholders use {key} syntax like Python f-strings. Input 1: template (e.g. \"Hello {name}, you are {age}\"). Input 2: dict of key-value pairs."
-    },
-    {
-      "name": "fmt-list",
-      "num_inputs": 2,
-      "num_outputs": 1,
-      "description": "Format a template string with positional values from a list. Placeholders use {0}, {1}, etc. Input 1: template (e.g. \"{0} + {1} = {2}\"). Input 2: list of values."
+      "description": "Replace {0}, {1}, and subsequent placeholders with values from a list."
     },
     {
       "name": "fmt-pad-left",

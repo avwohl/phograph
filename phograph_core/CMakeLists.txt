@@ -4,6 +4,10 @@ project(phograph_core CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
+if(MSVC AND NOT DEFINED CMAKE_MSVC_RUNTIME_LIBRARY)
+    set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+endif()
+
 # Core library
 add_library(phograph_core STATIC
     src/pho_value.cc
@@ -28,7 +32,6 @@ add_library(phograph_core STATIC
     src/pho_prim_anim.cc
     src/pho_prim_io.cc
     src/pho_thread.cc
-    src/pho_platform_stub.cc
     src/pho_debug.cc
     src/pho_prim_future.cc
     src/pho_prim_channel.cc
@@ -46,17 +49,25 @@ add_library(phograph_core STATIC
     src/pho_prim_net.cc
     src/pho_prim_date.cc
     src/pho_prim_methodref.cc
-    src/plugins/SoundPlugin.cpp
-    src/plugins/MIDIPlugin.cpp
 )
 
 target_include_directories(phograph_core PUBLIC src)
 
-# Use static CRT on Windows to avoid undisclosed MSVC runtime dependency
+# The host supplies its native services. Standalone tests use local stubs.
+if(PHOGRAPH_PLATFORM_SOURCES)
+    target_sources(phograph_core PRIVATE ${PHOGRAPH_PLATFORM_SOURCES})
+else()
+    target_sources(phograph_core PRIVATE
+        src/pho_platform_stub.cc src/plugins/SoundPlugin.cpp src/plugins/MIDIPlugin.cpp)
+endif()
+
+if(WIN32)
+    target_compile_definitions(phograph_core PUBLIC
+        UNICODE _UNICODE _WIN32_WINNT=0x0A00 _CRT_SECURE_NO_WARNINGS _USE_MATH_DEFINES NOMINMAX)
+    target_link_libraries(phograph_core PRIVATE ws2_32 bcrypt gdi32 user32)
+endif()
 if(MSVC)
-    set_target_properties(phograph_core PROPERTIES
-        MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>"
-    )
+    target_compile_options(phograph_core PUBLIC "$<$<COMPILE_LANGUAGE:CXX>:/utf-8>")
 endif()
 
 if(APPLE)
@@ -82,72 +93,47 @@ if(APPLE)
     )
 endif()
 
-# Tests
-enable_testing()
+include(CTest)
+if(NOT BUILD_TESTING)
+    return()
+endif()
 
-add_executable(test_hp25 tests/test_hp25.cc)
-target_link_libraries(test_hp25 phograph_core)
-add_test(NAME test_hp25 COMMAND test_hp25 ${CMAKE_CURRENT_SOURCE_DIR}/../examples/hp25.json)
+# These tests use assert(), including in Release builds.
+if(MSVC)
+    add_compile_options(/UNDEBUG)
+else()
+    add_compile_options(-UNDEBUG)
+endif()
 
-add_executable(test_eval tests/test_eval.cc)
-target_link_libraries(test_eval phograph_core)
-add_test(NAME test_eval COMMAND test_eval)
+set(PHOGRAPH_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/..")
+function(phograph_test name)
+    add_executable(${name} tests/${name}.cc)
+    target_link_libraries(${name} PRIVATE phograph_core)
+    add_test(NAME ${name} COMMAND ${name} ${ARGN})
+endfunction()
 
-add_executable(test_phase2 tests/test_phase2.cc)
-target_link_libraries(test_phase2 phograph_core)
-add_test(NAME test_phase2 COMMAND test_phase2)
+phograph_test(test_hp25 "${PHOGRAPH_ROOT}/examples/hp25.json")
+foreach(name IN ITEMS test_eval test_phase2 test_phase3 test_bridge test_scene
+        test_phase6 test_phase7 test_phase8 test_phase9 test_phase10
+        test_comprehensive test_phase11_28)
+    phograph_test(${name})
+endforeach()
 
-add_executable(test_phase3 tests/test_phase3.cc)
-target_link_libraries(test_phase3 phograph_core)
-add_test(NAME test_phase3 COMMAND test_phase3)
-
-add_executable(test_bridge tests/test_bridge.cc)
-target_link_libraries(test_bridge phograph_core)
-add_test(NAME test_bridge COMMAND test_bridge)
-
-add_executable(test_scene tests/test_scene.cc)
-target_link_libraries(test_scene phograph_core)
-add_test(NAME test_scene COMMAND test_scene)
-
-add_executable(test_phase6 tests/test_phase6.cc)
-target_link_libraries(test_phase6 phograph_core)
-add_test(NAME test_phase6 COMMAND test_phase6)
-
-add_executable(test_phase7 tests/test_phase7.cc)
-target_link_libraries(test_phase7 phograph_core)
-add_test(NAME test_phase7 COMMAND test_phase7)
-
-add_executable(test_phase8 tests/test_phase8.cc)
-target_link_libraries(test_phase8 phograph_core)
-add_test(NAME test_phase8 COMMAND test_phase8)
-
-add_executable(test_phase9 tests/test_phase9.cc)
-target_link_libraries(test_phase9 phograph_core)
-add_test(NAME test_phase9 COMMAND test_phase9)
-
-add_executable(test_phase10 tests/test_phase10.cc)
-target_link_libraries(test_phase10 phograph_core)
-add_test(NAME test_phase10 COMMAND test_phase10)
-
-add_executable(test_e2e_compile tests/test_e2e_compile.cc)
-target_link_libraries(test_e2e_compile phograph_core)
-add_test(NAME test_e2e_compile COMMAND test_e2e_compile WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
-
-add_executable(test_comprehensive tests/test_comprehensive.cc)
-target_link_libraries(test_comprehensive phograph_core)
-add_test(NAME test_comprehensive COMMAND test_comprehensive)
-
-add_executable(test_phase11_28 tests/test_phase11_28.cc)
-target_link_libraries(test_phase11_28 phograph_core)
-add_test(NAME test_phase11_28 COMMAND test_phase11_28)
-
-# The catalog includes examples that use Apple libraries.
 if(APPLE)
-    add_executable(test_harness ../test_harness.cc)
-    target_link_libraries(test_harness phograph_core)
-    find_package(Python3 COMPONENTS Interpreter QUIET)
-    if(Python3_Interpreter_FOUND)
-        add_test(NAME test_examples COMMAND ${Python3_EXECUTABLE}
-            ${CMAKE_CURRENT_SOURCE_DIR}/../test_examples.py --harness $<TARGET_FILE:test_harness>)
+    phograph_test(test_e2e_compile)
+    set_tests_properties(test_e2e_compile PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
+endif()
+
+if(APPLE OR WIN32)
+    find_package(Python3 REQUIRED COMPONENTS Interpreter)
+    add_executable(test_harness "${PHOGRAPH_ROOT}/test_harness.cc")
+    target_link_libraries(test_harness PRIVATE phograph_core)
+    add_test(NAME test_examples COMMAND "${Python3_EXECUTABLE}"
+        "${PHOGRAPH_ROOT}/test_examples.py" --harness $<TARGET_FILE:test_harness> --engine-only)
+    add_test(NAME test_libraries COMMAND "${Python3_EXECUTABLE}"
+        "${PHOGRAPH_ROOT}/tests/test_libraries.py" --harness $<TARGET_FILE:test_harness>)
+    if(APPLE)
+        add_test(NAME test_editor_models COMMAND "${Python3_EXECUTABLE}"
+            "${PHOGRAPH_ROOT}/test_examples.py" --harness $<TARGET_FILE:test_harness> --editor-only)
     endif()
 endif()

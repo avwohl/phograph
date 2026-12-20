@@ -226,6 +226,7 @@
 		664CA750F27D61771D2A6898 /* pho_prim_channel.cc */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = pho_prim_channel.cc; sourceTree = "<group>"; };
 		672DA49A15183C60B167175C /* pho_scene.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = pho_scene.h; sourceTree = "<group>"; };
 		69F29F6DE5E2975C0543CA37 /* pho_draw.cc */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = pho_draw.cc; sourceTree = "<group>"; };
+		6B10D4D716FCE4B035DAB546 /* pho_windows.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = pho_windows.h; sourceTree = "<group>"; };
 		6BC6A0FD9EA961784FDB66CE /* LibraryManagerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryManagerView.swift; sourceTree = "<group>"; };
 		6C174D3AEE64848299E5BCDE /* PhographApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhographApp.swift; sourceTree = "<group>"; };
 		6FF8F9022B82B5216D2BE773 /* pho_prim_net.cc */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = pho_prim_net.cc; sourceTree = "<group>"; };
@@ -552,6 +553,7 @@
 				FFF3A1AFE39C50A7FB637B93 /* pho_thread.h */,
 				5921BAFF4D0EA32A19423869 /* pho_value.cc */,
 				B58FF33C2DC6E3940249B7AA /* pho_value.h */,
+				6B10D4D716FCE4B035DAB546 /* pho_windows.h */,
 				1240E65519885675C8E34B7D /* plugins */,
 			);
 			path = src;

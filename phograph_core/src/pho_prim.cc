@@ -1,4 +1,5 @@
 #include "pho_prim.h"
+#include <algorithm>
 
 namespace pho {
 
@@ -10,6 +11,14 @@ PrimitiveRegistry& PrimitiveRegistry::instance() {
 void PrimitiveRegistry::register_prim(const std::string& name, uint32_t num_inputs,
                                        uint32_t num_outputs, PrimFn fn) {
     prims_[name] = PrimInfo{name, num_inputs, num_outputs, std::move(fn)};
+}
+
+std::vector<std::string> PrimitiveRegistry::names() const {
+    std::vector<std::string> result;
+    result.reserve(prims_.size());
+    for (const auto& item : prims_) result.push_back(item.first);
+    std::sort(result.begin(), result.end());
+    return result;
 }
 
 const PrimInfo* PrimitiveRegistry::find(const std::string& name) const {

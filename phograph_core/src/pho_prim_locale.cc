@@ -17,6 +17,14 @@ static std::string cfStringToStd(CFStringRef cfStr) {
         return buf;
     return "";
 }
+#elif defined(_WIN32)
+#include "pho_windows.h"
+
+static std::string locale_info(LCTYPE key, const char* fallback) {
+    wchar_t text[64];
+    int length = GetLocaleInfoW(LOCALE_USER_DEFAULT, key, text, 64);
+    return length > 1 ? pho::utf16_to_utf8(text, length - 1) : fallback;
+}
 #endif
 
 namespace pho {
@@ -38,6 +46,8 @@ void register_locale_prims() {
             return PrimResult::success(Value::string(std::move(result)));
         }
         if (langs) CFRelease(langs);
+#elif defined(_WIN32)
+        return PrimResult::success(Value::string(locale_info(LOCALE_SISO639LANGNAME, "en")));
 #endif
         return PrimResult::success(Value::string("en"));
     });
@@ -50,6 +60,8 @@ void register_locale_prims() {
         std::string result = cfStringToStd(country);
         CFRelease(loc);
         return PrimResult::success(Value::string(std::move(result)));
+#elif defined(_WIN32)
+        return PrimResult::success(Value::string(locale_info(LOCALE_SISO3166CTRYNAME, "US")));
 #else
         return PrimResult::success(Value::string("US"));
 #endif
@@ -63,6 +75,8 @@ void register_locale_prims() {
         std::string result = cfStringToStd(sym);
         CFRelease(loc);
         return PrimResult::success(Value::string(std::move(result)));
+#elif defined(_WIN32)
+        return PrimResult::success(Value::string(locale_info(LOCALE_SCURRENCY, "$")));
 #else
         return PrimResult::success(Value::string("$"));
 #endif
@@ -76,6 +90,8 @@ void register_locale_prims() {
         std::string result = cfStringToStd(sep);
         CFRelease(loc);
         return PrimResult::success(Value::string(std::move(result)));
+#elif defined(_WIN32)
+        return PrimResult::success(Value::string(locale_info(LOCALE_SDECIMAL, ".")));
 #else
         return PrimResult::success(Value::string("."));
 #endif
@@ -89,6 +105,8 @@ void register_locale_prims() {
         std::string result = cfStringToStd(sep);
         CFRelease(loc);
         return PrimResult::success(Value::string(std::move(result)));
+#elif defined(_WIN32)
+        return PrimResult::success(Value::string(locale_info(LOCALE_STHOUSAND, ",")));
 #else
         return PrimResult::success(Value::string(","));
 #endif
@@ -102,6 +120,11 @@ void register_locale_prims() {
         std::string result = cfStringToStd(name);
         CFRelease(tz);
         return PrimResult::success(Value::string(std::move(result)));
+#elif defined(_WIN32)
+        TIME_ZONE_INFORMATION zone{};
+        GetTimeZoneInformation(&zone);
+        auto name = utf16_to_utf8(zone.StandardName);
+        return PrimResult::success(Value::string(name.empty() ? "UTC" : name));
 #else
         return PrimResult::success(Value::string("UTC"));
 #endif
@@ -115,6 +138,11 @@ void register_locale_prims() {
         CFTimeInterval offset = CFTimeZoneGetSecondsFromGMT(tz, now);
         CFRelease(tz);
         return PrimResult::success(Value::integer((int64_t)offset));
+#elif defined(_WIN32)
+        TIME_ZONE_INFORMATION zone{};
+        auto state = GetTimeZoneInformation(&zone);
+        auto bias = zone.Bias + (state == TIME_ZONE_ID_DAYLIGHT ? zone.DaylightBias : zone.StandardBias);
+        return PrimResult::success(Value::integer(-60 * bias));
 #else
         time_t t = time(nullptr);
         struct tm lt;
@@ -131,6 +159,9 @@ void register_locale_prims() {
         bool dst = CFTimeZoneIsDaylightSavingTime(tz, now);
         CFRelease(tz);
         return PrimResult::success(Value::boolean(dst));
+#elif defined(_WIN32)
+        TIME_ZONE_INFORMATION zone{};
+        return PrimResult::success(Value::boolean(GetTimeZoneInformation(&zone) == TIME_ZONE_ID_DAYLIGHT));
 #else
         time_t t = time(nullptr);
         struct tm lt;

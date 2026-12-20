@@ -103,9 +103,9 @@
     },
     {
       "name": "color-rgba",
-      "num_inputs": 3,
+      "num_inputs": 2,
       "num_outputs": 1,
-      "description": "Create ARGB color from R, G, B, A. Inputs: red, green, blue (0-255 each in a list), alpha (0-255). Output: color integer."
+      "description": "Combine a list of red, green, and blue values with an alpha value. Return an ARGB integer."
     },
     {
       "name": "float-array-add",

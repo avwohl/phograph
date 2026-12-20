@@ -1,5 +1,6 @@
 #pragma once
 #include "pho_mem.h"
+#include <algorithm>
 #include <cstdint>
 #include <cstring>
 #include <string>

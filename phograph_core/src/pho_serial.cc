@@ -1,9 +1,62 @@
 #include "pho_serial.h"
 #include <cctype>
+#include <cstdio>
 #include <cassert>
 #include <sstream>
 
 namespace pho {
+
+// The console and collection display strings can contain quotes and control characters.
+std::string json_string(const std::string& text) {
+    std::string out = "\"";
+    for (unsigned char ch : text) {
+        switch (ch) {
+            case '"': out += "\\\""; break;
+            case '\\': out += "\\\\"; break;
+            case '\n': out += "\\n"; break;
+            case '\r': out += "\\r"; break;
+            case '\t': out += "\\t"; break;
+            default:
+                if (ch < 0x20) {
+                    char escape[7];
+                    snprintf(escape, sizeof(escape), "\\u%04x", static_cast<unsigned>(ch));
+                    out += escape;
+                } else {
+                    out += static_cast<char>(ch);
+                }
+        }
+    }
+    return out + "\"";
+}
+
+std::string update_json_object(const std::string& source, const JsonValue& object,
+    const std::vector<std::pair<std::string, std::string>>& fields) {
+    assert(object.is_object() || object.is_null());
+    std::string result;
+    size_t cursor = object.start;
+    if (object.is_object()) {
+        for (const auto& [name, value] : object.object) {
+            for (const auto& [key, encoded] : fields) {
+                if (key != name) continue;
+                result.append(source, cursor, value.start - cursor);
+                result += encoded;
+                cursor = value.end;
+                break;
+            }
+        }
+        result.append(source, cursor, object.end - 1 - cursor);
+    } else {
+        result = "{";
+    }
+    bool comma = !object.object.empty();
+    for (const auto& [key, encoded] : fields) {
+        if (object.get(key)) continue;
+        if (comma) result += ",";
+        result += json_string(key) + ":" + encoded;
+        comma = true;
+    }
+    return result + "}";
+}
 
 // ---- Minimal JSON parser ----
 
@@ -15,7 +68,7 @@ struct JsonParser {
     JsonParser(const std::string& s) : input(s) {}
 
     void skip_ws() {
-        while (pos < input.size() && std::isspace(input[pos])) pos++;
+        while (pos < input.size() && std::isspace(static_cast<unsigned char>(input[pos]))) pos++;
     }
 
     bool at_end() const { return pos >= input.size(); }
@@ -40,6 +93,13 @@ struct JsonParser {
 
     bool parse_value(JsonValue& out) {
         skip_ws();
+        out.start = pos;
+        if (!parse_token(out)) return false;
+        out.end = pos;
+        return true;
+    }
+
+    bool parse_token(JsonValue& out) {
         if (at_end()) { error = "unexpected end of input"; return false; }
 
         char c = peek();
@@ -48,7 +108,7 @@ struct JsonParser {
         if (c == '[') return parse_array(out);
         if (c == 't' || c == 'f') return parse_bool(out);
         if (c == 'n') return parse_null(out);
-        if (c == '-' || std::isdigit(c)) return parse_number(out);
+        if (c == '-' || std::isdigit(static_cast<unsigned char>(c))) return parse_number(out);
 
         error = std::string("unexpected character '") + c + "' at position " + std::to_string(pos);
         return false;

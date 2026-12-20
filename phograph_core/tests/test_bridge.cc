@@ -130,6 +130,13 @@ static void test_bridge_errors() {
 }
 
 int main() {
+    const std::string source = R"({"n":9007199254740993,"v":{"text":"\u00b0","x":1}})";
+    pho::JsonValue root;
+    std::string error;
+    assert(pho::parse_json(source, root, error));
+    auto v = pho::update_json_object(source, *root.get("v"), {{"x","2"},{"name",pho::json_string("a\"b")}});
+    assert(pho::update_json_object(source, root, {{"v",v}}) ==
+        R"({"n":9007199254740993,"v":{"text":"\u00b0","x":2,"name":"a\"b"}})");
     printf("=== Phograph Phase 4 Bridge Tests ===\n");
 
     test_bridge_basic();

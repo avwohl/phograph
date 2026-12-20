@@ -50,6 +50,7 @@ void pho_engine_clear_console(PhoEngineRef engine);
 // ---- Debug API ----
 typedef void (*PhoDebugCallback)(void* ctx, const char* event_json);
 void pho_engine_debug_set_callback(PhoEngineRef engine, PhoDebugCallback cb, void* ctx);
+void pho_engine_debug_start_paused(PhoEngineRef engine, const char* method_name);
 void pho_engine_debug_run(PhoEngineRef engine, const char* method_name);
 void pho_engine_debug_continue(PhoEngineRef engine);
 void pho_engine_debug_step_over(PhoEngineRef engine);

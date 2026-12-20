@@ -14,6 +14,11 @@ Evaluator::Evaluator() {}
 
 EvalResult Evaluator::eval_method(Project& project, const Method& method,
                                    const std::vector<Value>& inputs) {
+    struct DebugScope {
+        Debugger* debugger;
+        explicit DebugScope(Debugger* d) : debugger(d) { if (d) d->enter_method(); }
+        ~DebugScope() { if (debugger) debugger->leave_method(); }
+    } scope(debugger_);
     for (auto& c : method.cases) {
         // Phase 23: check case guards
         bool guards_pass = true;

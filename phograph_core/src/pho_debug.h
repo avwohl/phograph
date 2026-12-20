@@ -7,6 +7,7 @@
 #include <unordered_map>
 #include <functional>
 #include <mutex>
+#include <atomic>
 #include <condition_variable>
 
 namespace pho {
@@ -85,7 +86,16 @@ public:
     const std::vector<ExecutionSnapshot>& snapshots() const { return snapshots_; }
 
     // Step control
-    void set_action(DebugAction action) { pending_action_ = action; }
+    void enter_method() { ++call_depth_; }
+    void leave_method() { --call_depth_; }
+    void set_action(DebugAction action) {
+        pending_action_ = action;
+        // At a paused node the next completed node is already the next step.
+        if (paused_) {
+            step_mode_ = action == DebugAction::StepInto || action == DebugAction::StepOver;
+            step_over_depth_ = call_depth_;
+        }
+    }
     DebugAction pending_action() const { return pending_action_; }
     bool should_break_at(NodeId node_id) const;
     void step_completed(NodeId node_id);
@@ -105,6 +115,10 @@ public:
     bool is_paused() const { return paused_; }
     void set_paused(bool p) { paused_ = p; }
     void reset();
+    void pause_on_next_node() {
+        step_mode_ = true;
+        pending_action_ = DebugAction::StepInto;
+    }
 
 private:
     std::vector<Breakpoint> breakpoints_;
@@ -116,9 +130,9 @@ private:
     DebugAction pending_action_ = DebugAction::Continue;
     uint32_t step_count_ = 0;
     bool tracing_enabled_ = true;
-    bool paused_ = false;
+    std::atomic<bool> paused_{false};
     bool step_mode_ = false; // true when stepping one node at a time
-    bool stop_requested_ = false;
+    std::atomic<bool> stop_requested_{false};
     int call_depth_ = 0;      // for StepOver vs StepInto
     int step_over_depth_ = 0; // call depth when StepOver was issued
     std::mutex mutex_;

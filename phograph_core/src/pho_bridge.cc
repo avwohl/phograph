@@ -68,6 +68,7 @@ PhoEngineRef pho_engine_create(void) {
 }
 
 void pho_engine_destroy(PhoEngineRef engine) {
+    if (engine && engine->debug_thread.joinable()) pho_engine_debug_stop(engine);
     delete engine;
 }
 
@@ -90,28 +91,7 @@ int pho_engine_load_json(PhoEngineRef engine, const char* json, size_t json_len)
     return 0;
 }
 
-// The console and collection display strings can contain quotes and control characters.
-static std::string json_string(const std::string& text) {
-    std::string out = "\"";
-    for (unsigned char ch : text) {
-        switch (ch) {
-            case '"': out += "\\\""; break;
-            case '\\': out += "\\\\"; break;
-            case '\n': out += "\\n"; break;
-            case '\r': out += "\\r"; break;
-            case '\t': out += "\\t"; break;
-            default:
-                if (ch < 0x20) {
-                    char escape[7];
-                    snprintf(escape, sizeof(escape), "\\u%04x", static_cast<unsigned>(ch));
-                    out += escape;
-                } else {
-                    out += static_cast<char>(ch);
-                }
-        }
-    }
-    return out + "\"";
-}
+using pho::json_string;
 
 const char* pho_engine_call_method(PhoEngineRef engine, const char* method_name,
                                      const char* inputs_json, size_t inputs_len) {
@@ -247,7 +227,7 @@ void pho_engine_debug_set_callback(PhoEngineRef engine, PhoDebugCallback cb, voi
     engine->debug_ctx = ctx;
 }
 
-void pho_engine_debug_run(PhoEngineRef engine, const char* method_name) {
+static void start_debug(PhoEngineRef engine, const char* method_name, bool pause) {
     // Stop any existing debug session
     if (engine->debug_thread.joinable()) {
         engine->debugger.request_stop();
@@ -255,6 +235,7 @@ void pho_engine_debug_run(PhoEngineRef engine, const char* method_name) {
     }
 
     engine->debugger.reset();
+    if (pause) engine->debugger.pause_on_next_node();
     engine->debugger.enable_tracing(true);
     engine->evaluator.set_debugger(&engine->debugger);
 
@@ -282,9 +263,8 @@ void pho_engine_debug_run(PhoEngineRef engine, const char* method_name) {
                 json += std::to_string(t.dest_node);
                 json += ",\"dp\":";
                 json += std::to_string(t.dest_pin);
-                json += ",\"val\":\"";
-                json += t.value.to_display_string();
-                json += "\",\"step\":";
+                json += ",\"val\":" + json_string(t.value.to_display_string());
+                json += ",\"step\":";
                 json += std::to_string(t.step_number);
                 json += "}";
             }
@@ -346,6 +326,14 @@ void pho_engine_debug_run(PhoEngineRef engine, const char* method_name) {
             engine->debug_cb(engine->debug_ctx, json.c_str());
         }
     });
+}
+
+void pho_engine_debug_run(PhoEngineRef engine, const char* method_name) {
+    start_debug(engine, method_name, false);
+}
+
+void pho_engine_debug_start_paused(PhoEngineRef engine, const char* method_name) {
+    start_debug(engine, method_name, true);
 }
 
 void pho_engine_debug_continue(PhoEngineRef engine) {

@@ -178,6 +178,26 @@ static void test_step_control() {
     dbg.step_completed(8);
     assert(hit_count == 2); // no breakpoint on node 8
 
+    dbg.pause_on_next_node();
+    dbg.step_completed(9);
+    assert(hit_node == 9);
+    dbg.set_paused(true);
+    dbg.set_action(DebugAction::StepOver);
+    dbg.signal_resume();
+    dbg.enter_method();
+    dbg.step_completed(10);
+    assert(hit_node == 9);
+    dbg.leave_method();
+    dbg.step_completed(11);
+    assert(hit_node == 11);
+    dbg.set_paused(true);
+    dbg.set_action(DebugAction::StepInto);
+    dbg.signal_resume();
+    dbg.enter_method();
+    dbg.step_completed(12);
+    assert(hit_node == 12);
+    dbg.leave_method();
+
     printf("OK\n");
 }
 

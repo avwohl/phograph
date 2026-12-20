@@ -20,6 +20,8 @@ enum class JsonType {
 
 class JsonValue {
 public:
+    // Byte range in the original document, for lossless editor updates.
+    size_t start = 0, end = 0;
     JsonType type = JsonType::Null;
     double number = 0;
     bool boolean = false;
@@ -65,6 +67,11 @@ public:
         return def;
     }
 };
+
+std::string json_string(const std::string& text);
+// Replace named members with encoded JSON, retaining all other source bytes.
+std::string update_json_object(const std::string& source, const JsonValue& object,
+    const std::vector<std::pair<std::string, std::string>>& fields);
 
 // Parse JSON string
 bool parse_json(const std::string& input, JsonValue& out, std::string& error);
